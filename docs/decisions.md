@@ -103,3 +103,9 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Swagger editor only; a hand-written mock server; json-server.
 **Why:** Redocly validates the spec and checks examples against their schemas. Prism serves the spec directly, validates requests and enforces the auth header, so the mock can't drift from the contract.
 
+## 2026-11-30: Malformed IDs return 400; money has no multipleOf
+
+**Decision:** A path ID that isn't a UUID gets 400; a well-formed ID that doesn't exist gets 404. The `Money` schema drops `multipleOf: 0.01`; "at most two decimals" is enforced by backends, which also write money as plain decimals (never `4E+2`).
+**Alternatives:** 404 for malformed IDs (ASP.NET's behavior with a `{id:guid}` route constraint); keeping `multipleOf`.
+**Why:** The independent verifier found the mock rejecting valid prices such as 19.99 and 4199.99: `multipleOf` on decimals fails under floating-point maths in JSON Schema validators. Malformed IDs had no defined response (Prism answered 422); 400 is what both ASP.NET model binding and Spring type conversion produce by default.
+

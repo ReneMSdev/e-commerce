@@ -1,6 +1,6 @@
 # Status
 
-_Last verified: 2026-11-30 at 2fc6de9 + uncommitted Phase 1 changes_
+_Last verified: 2026-11-30 at 90a307d + uncommitted verifier fixes_
 
 Phases 0 (project setup) and 1 (API contract) are done: the Next.js app lives
 in `frontend/`, and `api-spec/openapi.yaml` defines the API with a working mock
@@ -40,11 +40,11 @@ port 4010, returning the spec's examples.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Lint / validate | passing | `npm run lint` in `api-spec/`: "Your API description is valid", 0 warnings, 1 intentional ignore (uncommitted, 2026-11-30) |
-| Mock server | passing | `npm run mock` + curl: 18 requests across all 14 operations returned the expected status (200/201 with token; 401 without; 400 on invalid bodies) and example data (uncommitted, 2026-11-30) |
+| Lint / validate | passing | `npm run lint` in `api-spec/`: "Your API description is valid", 0 warnings, 1 intentional ignore; a copy with a broken example fails with exit 1 (uncommitted, 2026-11-30) |
+| Mock server | passing | `npm run mock` + curl: all 14 operations return 200/201 with example data; 401 without token; 400 on invalid bodies and malformed IDs; prices like 19.99 and 4199.99 accepted (uncommitted, 2026-11-30) |
 
-**Known issues:** the mock is static (writes don't change later reads), and its
-error bodies are placeholder values.
+**Known issues:** the mock is static (writes don't change later reads) and can't
+return 403, so the non-seller path can't be tested against it.
 
 ## Backend (.NET)
 

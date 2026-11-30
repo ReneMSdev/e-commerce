@@ -3,3 +3,5 @@ extends:
 rules:
   # The servers list is for local development (mock server and local backend).
   no-server-example.com: off
+  # Examples feed the mock server, so an example that breaks its schema must fail lint.
+  no-invalid-media-type-examples: error

@@ -5,11 +5,14 @@ Each phase is done only when its "done when" check has been run and verified.
 ## Now
 
 **Phase 2: Connect the frontend to the API**
-- [ ] Add `lib/api.js` (base URL from `NEXT_PUBLIC_API_URL`, attaches auth token)
+- [ ] Add `lib/api.js` (base URL from `NEXT_PUBLIC_API_URL`, added to `.env.example`; attaches auth token, a placeholder until Phase 4)
 - [ ] Replace all six dummy-data loads with API calls
-- [ ] Update field names to the spec: `_id` → `id`, `image` → `images`, `pincode` → `postalCode`, `date` → `createdAt`, order `amount`/`status` values
-- [ ] Wire up forms: add address, place order, add product
-- [ ] Cart: read and update through the cart endpoints instead of React-only state
+- [ ] Update field names to the spec: `_id` → `id`, `image` → `images`, `pincode` → `postalCode`, `date` → `createdAt`, order items flattened (`item.product.name` → `item.name`, plus `item.image`), order `status` values
+- [ ] User: `isSeller` from `GET /api/me` instead of hardcoded `true`; drop `userData.cartItems`
+- [ ] Orders pages: show `paymentMethod` / `paymentStatus` from the API instead of hardcoded "COD" / "Pending"
+- [ ] Wire up forms: add address, place order, add product (convert price strings to numbers)
+- [ ] Cart: read and update through the cart endpoints instead of React-only state; don't crash when a cart item's product is missing from the product list
+- [ ] Decide what signed-out users get when adding to cart (cart endpoints need sign-in): redirect to sign-in, or a local cart merged at sign-in
 - Done when: every page works against the mock API, with no dummy-data imports left
 
 ## Next
@@ -53,8 +56,11 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Migrate `npm run lint` from deprecated `next lint` to the ESLint CLI (needed before Next 16)
 - [ ] Change page title from "QuickCart - GreatStack" template text
 
+- [ ] `GET /api/orders/{id}` for an order-detail view (spec first)
+- [ ] Promo codes: the checkout UI has a promo box with no API support; out of scope for now
+
 ## Done recently
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
 - [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)
 - [x] Phase 0: fixed lint (Next 15.5.29), removed template leftovers, moved app to `frontend/` with `api-spec/` and `backend-dotnet/` placeholders (2026-11-30)
-- [x] Phase 1: `api-spec/openapi.yaml` with Redocly lint and Prism mock server (2026-11-30)
+- [x] Phase 1: `api-spec/openapi.yaml` with Redocly lint and Prism mock server, plus verifier fixes (2026-11-30)

@@ -12,7 +12,10 @@ info:
     - JSON field names are camelCase. IDs are UUID strings.
     - Money is a JSON number with at most two decimal places, in the store's
       single currency (the frontend shows the symbol). Backends store it as a
-      decimal type, never floating point.
+      decimal type, never floating point, and write it as a plain decimal
+      number (`400.00` or `400`, never `4E+2`).
+    - A malformed ID in the path (not a UUID) gets 400. A well-formed ID
+      that doesn't exist gets 404.
     - Timestamps are ISO 8601 date-times in UTC.
     - Errors use RFC 9457 problem details (`application/problem+json`).
     - Authenticated endpoints take a Clerk session token as a bearer token.
@@ -105,6 +108,8 @@ paths:
               examples:
                 airpods:
                   $ref: "#/components/examples/AirPods"
+        "400":
+          $ref: "#/components/responses/BadRequest"
         "404":
           $ref: "#/components/responses/NotFound"
 
@@ -212,11 +217,6 @@ paths:
       responses:
         "201":
           description: The saved address.
-          headers:
-            Location:
-              description: URL of the new address.
-              schema:
-                type: string
           content:
             application/json:
               schema:
@@ -265,11 +265,6 @@ paths:
       responses:
         "201":
           description: The new order.
-          headers:
-            Location:
-              description: URL of the new order.
-              schema:
-                type: string
           content:
             application/json:
               schema:
@@ -325,11 +320,6 @@ paths:
       responses:
         "201":
           description: The new product.
-          headers:
-            Location:
-              description: URL of the new product.
-              schema:
-                type: string
           content:
             application/json:
               schema:
@@ -420,24 +410,46 @@ components:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.1
+            title: One or more validation errors occurred.
+            status: 400
+            errors:
+              quantity:
+                - Quantity must be between 0 and 99.
     Unauthorized:
       description: Missing or invalid bearer token.
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.2
+            title: Unauthorized
+            status: 401
+            detail: A valid bearer token is required.
     Forbidden:
       description: Signed in, but not a seller.
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.4
+            title: Forbidden
+            status: 403
+            detail: This endpoint requires the seller role.
     NotFound:
       description: No such resource.
       content:
         application/problem+json:
           schema:
             $ref: "#/components/schemas/ProblemDetails"
+          example:
+            type: https://tools.ietf.org/html/rfc9110#section-15.5.5
+            title: Not Found
+            status: 404
+            detail: No resource exists with that ID.
 
   schemas:
     Health:
@@ -446,13 +458,15 @@ components:
       properties:
         status:
           type: string
-          const: ok
+          enum: [ok]
 
     Money:
       type: number
       minimum: 0
-      multipleOf: 0.01
-      description: Amount in the store currency, at most two decimal places.
+      description: |
+        Amount in the store currency with at most two decimal places
+        (enforced by the backend, not by a schema keyword, because
+        floating-point checks reject valid prices such as 19.99).
 
     Category:
       type: string
@@ -474,9 +488,8 @@ components:
         price:
           $ref: "#/components/schemas/Money"
         offerPrice:
+          $ref: "#/components/schemas/Money"
           description: The price customers pay. Never above `price`.
-          allOf:
-            - $ref: "#/components/schemas/Money"
         images:
           type: array
           minItems: 1
@@ -506,9 +519,8 @@ components:
         price:
           $ref: "#/components/schemas/Money"
         offerPrice:
+          $ref: "#/components/schemas/Money"
           description: Must not be above `price` (checked by the backend).
-          allOf:
-            - $ref: "#/components/schemas/Money"
         images:
           type: array
           minItems: 1
@@ -519,7 +531,7 @@ components:
 
     Me:
       type: object
-      required: [id, name, email, isSeller]
+      required: [id, name, email, imageUrl, isSeller]
       properties:
         id:
           type: string
@@ -658,13 +670,11 @@ components:
         tax:
           $ref: "#/components/schemas/Money"
         amount:
+          $ref: "#/components/schemas/Money"
           description: Total charged.
-          allOf:
-            - $ref: "#/components/schemas/Money"
         address:
+          $ref: "#/components/schemas/Address"
           description: A copy of the delivery address when the order was placed.
-          allOf:
-            - $ref: "#/components/schemas/Address"
         status:
           type: string
           enum: [placed, shipped, delivered, cancelled]

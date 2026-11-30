@@ -1,6 +1,6 @@
 # Status
 
-_Last verified: 2026-11-30 at 42beb88 + uncommitted Phase 2 changes_
+_Last verified: 2026-11-30 at 85805a1 + uncommitted verifier fixes_
 
 Phases 0–2 are done: the frontend in `frontend/` now gets all its data from
 the API defined in `api-spec/openapi.yaml`, tested end to end against the mock
@@ -23,13 +23,15 @@ token from `NEXT_PUBLIC_DEV_TOKEN`.
 |---|---|---|
 | Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (uncommitted, 2026-11-30) |
 | Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (uncommitted, 2026-11-30) |
-| Against mock API | passing | Playwright script (not in the repo) against a production build + Prism: 24/24 checks across every page and flow (browse, add to cart, quantity, remove, place order, add address, my orders, seller list/orders/add product), 0 console errors, 0 failed requests (uncommitted, 2026-11-30) |
+| Against mock API | passing | Playwright scripts (not in the repo) against a production build + Prism: 24/24 flow checks across every page (browse, add to cart, quantity, remove, place order, add address, my orders, seller list/orders/add product), 0 console errors; 19/19 regression checks for the verifier's findings (quantity box, quick clicks, add before cart loads, product page by id and bad id, Buy now on failure, non-JSON errors, unavailable products, cent-accurate totals) (uncommitted, 2026-11-30) |
+| Independent review | passing | Verifier's own Playwright run: 30/30 against the mock; pages survive the API being down (85805a1, 2026-11-30). Its 3 must-fix bugs are fixed and covered by the regression checks above |
 | Tests | none | No test suite in the repo yet |
 
 **Known issues:**
 - Real Cloudinary uploads are unverified: testing used `NEXT_PUBLIC_FAKE_UPLOADS=true`, since the mock's signature isn't valid at Cloudinary (Phase 6).
 - Signed-out visitors can't use the cart once a real backend requires sign-in; the decision is open (`docs/todo.md`, Phase 4).
-- The product detail page reads from the product list rather than `GET /api/products/{id}`, and shows prices with a hardcoded `$`.
+- Seller pages don't check `isSeller` themselves; a non-seller who opens them gets the API's 403 as an error message.
+- Order pages have no empty-state message.
 - `next lint` is deprecated in Next 15.5 and removed in Next 16; it still works, and migrating to the ESLint CLI is in `docs/todo.md` (Later).
 - Page title still reads "QuickCart - GreatStack" (from the original template).
 - `README.md` (now `frontend/README.md`) is the create-next-app boilerplate; there's no root README.

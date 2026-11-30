@@ -8,25 +8,54 @@ import Image from "next/image";
 import { useParams } from "next/navigation";
 import Loading from "@/components/Loading";
 import { useAppContext } from "@/context/AppContext";
+import { api } from "@/lib/api";
+import { formatMoney } from "@/lib/format";
 import React from "react";
 
 const Product = () => {
 
     const { id } = useParams();
 
-    const { products, router, addToCart } = useAppContext()
+    const { currency, products, router, addToCart } = useAppContext()
 
     const [mainImage, setMainImage] = useState(null);
     const [productData, setProductData] = useState(null);
+    const [loadError, setLoadError] = useState(null);
 
-    const fetchProductData = async () => {
-        const product = products.find(product => product.id === id);
-        setProductData(product);
+    // Load the product itself rather than searching the cached list, so new
+    // products and direct links work.
+    useEffect(() => {
+        let cancelled = false;
+        setProductData(null);
+        setLoadError(null);
+        setMainImage(null);
+        api.getProduct(id)
+            .then((product) => { if (!cancelled) setProductData(product); })
+            .catch((error) => {
+                if (cancelled) return;
+                setLoadError(error.status === 404 || error.status === 400
+                    ? "This product doesn't exist."
+                    : `Couldn't load this product: ${error.message}`);
+            });
+        return () => { cancelled = true; };
+    }, [id])
+
+    const buyNow = async () => {
+        if (await addToCart(productData.id)) router.push('/cart');
     }
 
-    useEffect(() => {
-        fetchProductData();
-    }, [id, products.length])
+    if (loadError) {
+        return (<>
+            <Navbar />
+            <div className="px-6 md:px-16 lg:px-32 py-24 flex flex-col items-center gap-4">
+                <p className="text-xl text-gray-600">{loadError}</p>
+                <button onClick={() => router.push('/all-products')} className="px-8 py-2 border rounded text-gray-500/70 hover:bg-slate-50/90 transition">
+                    Browse all products
+                </button>
+            </div>
+            <Footer />
+        </>);
+    }
 
     return productData ? (<>
         <Navbar />
@@ -85,9 +114,9 @@ const Product = () => {
                         {productData.description}
                     </p>
                     <p className="text-3xl font-medium mt-6">
-                        ${productData.offerPrice}
+                        {currency}{formatMoney(productData.offerPrice)}
                         <span className="text-base font-normal text-gray-800/60 line-through ml-2">
-                            ${productData.price}
+                            {currency}{formatMoney(productData.price)}
                         </span>
                     </p>
                     <hr className="bg-gray-600 my-6" />
@@ -116,7 +145,7 @@ const Product = () => {
                         <button onClick={() => addToCart(productData.id)} className="w-full py-3.5 bg-gray-100 text-gray-800/80 hover:bg-gray-200 transition">
                             Add to Cart
                         </button>
-                        <button onClick={() => { addToCart(productData.id); router.push('/cart') }} className="w-full py-3.5 bg-orange-500 text-white hover:bg-orange-600 transition">
+                        <button onClick={buyNow} className="w-full py-3.5 bg-orange-500 text-white hover:bg-orange-600 transition">
                             Buy now
                         </button>
                     </div>

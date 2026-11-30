@@ -9,9 +9,10 @@ const OrderPlaced = () => {
   const { router } = useAppContext()
 
   useEffect(() => {
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       router.push('/my-orders')
     }, 5000)
+    return () => clearTimeout(timer)
   }, [])
 
   return (

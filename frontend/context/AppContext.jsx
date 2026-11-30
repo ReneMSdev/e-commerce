@@ -1,7 +1,8 @@
 'use client'
 import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useRef, useState } from "react";
+import { orderTotals, toCents } from "@/lib/format";
 import toast from "react-hot-toast";
 
 export const AppContext = createContext();
@@ -20,6 +21,11 @@ export const AppContextProvider = (props) => {
     const [isSeller, setIsSeller] = useState(false)
     // Cart as { [productId]: quantity }, loaded from and saved to the API.
     const [cartItems, setCartItems] = useState({})
+    // cartRef always holds the latest cart, and cartQueue runs cart requests
+    // one at a time in click order (the first is the initial load), so quick
+    // clicks can't send stale quantities or finish out of order.
+    const cartRef = useRef({})
+    const cartQueue = useRef(Promise.resolve())
 
     const fetchProductData = async () => {
         try {
@@ -41,43 +47,55 @@ export const AppContextProvider = (props) => {
         }
     }
 
-    const fetchCart = async () => {
+    const applyCart = (next) => {
+        cartRef.current = next
+        setCartItems(next)
+    }
+
+    const enqueueCart = (task) => {
+        const run = cartQueue.current.then(task, task)
+        cartQueue.current = run.catch(() => {})
+        return run
+    }
+
+    const fetchCart = () => enqueueCart(async () => {
         try {
             const cart = await api.getCart()
-            setCartItems(Object.fromEntries(cart.items.map((item) => [item.productId, item.quantity])))
+            applyCart(Object.fromEntries(cart.items.map((item) => [item.productId, item.quantity])))
         } catch {
-            setCartItems({})
+            applyCart({})
         }
-    }
+    })
 
-    // The API sets (not adds) a quantity, so once a call succeeds the cart
-    // holds exactly the quantity sent; apply it locally.
-    const saveCartQuantity = async (itemId, quantity) => {
-        try {
-            await api.setCartItem(itemId, quantity)
-            setCartItems((current) => {
-                const next = { ...current }
-                if (quantity === 0) delete next[itemId]
-                else next[itemId] = quantity
-                return next
-            })
-        } catch (error) {
-            toast.error(`Couldn't update cart: ${error.message}`)
-        }
-    }
-
-    const updateCartQuantity = async (itemId, quantity) => {
-        if (!Number.isInteger(quantity) || quantity < 0) return
+    // Sets an item's quantity (computed from the latest cart when the request
+    // runs). Resolves to true if the API accepted it. The API sets, not adds,
+    // so on success the cart holds exactly the quantity sent.
+    const changeCart = (itemId, computeQuantity) => enqueueCart(async () => {
+        const quantity = computeQuantity(cartRef.current[itemId] || 0)
+        if (!Number.isInteger(quantity) || quantity < 0) return false
         if (quantity > 99) {
             toast.error("You can order at most 99 of an item.")
-            return
+            return false
         }
-        await saveCartQuantity(itemId, quantity)
-    }
+        try {
+            await api.setCartItem(itemId, quantity)
+            const next = { ...cartRef.current }
+            if (quantity === 0) delete next[itemId]
+            else next[itemId] = quantity
+            applyCart(next)
+            return true
+        } catch (error) {
+            toast.error(`Couldn't update cart: ${error.message}`)
+            return false
+        }
+    })
 
-    const addToCart = async (itemId) => {
-        await updateCartQuantity(itemId, (cartItems[itemId] || 0) + 1)
-    }
+    const updateCartQuantity = (itemId, quantity) => changeCart(itemId, () => quantity)
+
+    const addToCart = (itemId) => changeCart(itemId, (current) => current + 1)
+
+    // After an order is placed the API has emptied the cart.
+    const clearCart = () => enqueueCart(async () => applyCart({}))
 
     const getCartCount = () => {
         let totalCount = 0;
@@ -89,16 +107,17 @@ export const AppContextProvider = (props) => {
         return totalCount;
     }
 
-    const getCartAmount = () => {
-        let totalAmount = 0;
+    // Checkout totals from the products in the list. Items whose product is
+    // missing (e.g. removed from the store) have no known price and are left out.
+    const getCartTotals = () => {
+        let subtotalCents = 0;
         for (const items in cartItems) {
             const itemInfo = products.find((product) => product.id === items);
-            // Skip items whose product isn't in the list (e.g. since removed).
             if (itemInfo && cartItems[items] > 0) {
-                totalAmount += itemInfo.offerPrice * cartItems[items];
+                subtotalCents += toCents(itemInfo.offerPrice) * cartItems[items];
             }
         }
-        return Math.floor(totalAmount * 100) / 100;
+        return orderTotals(subtotalCents);
     }
 
     useEffect(() => {
@@ -112,9 +131,9 @@ export const AppContextProvider = (props) => {
         isSeller, setIsSeller,
         userData, fetchUserData,
         products, fetchProductData,
-        cartItems, setCartItems, fetchCart,
+        cartItems, fetchCart, clearCart,
         addToCart, updateCartQuantity,
-        getCartCount, getCartAmount
+        getCartCount, getCartTotals
     }
 
     return (

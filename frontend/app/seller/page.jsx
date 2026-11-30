@@ -15,8 +15,10 @@ const AddProduct = () => {
   const [price, setPrice] = useState('');
   const [offerPrice, setOfferPrice] = useState('');
   const [saving, setSaving] = useState(false);
+  const [formKey, setFormKey] = useState(0); // remounts the form to clear file inputs
 
   const resetForm = () => {
+    setFormKey((key) => key + 1);
     setFiles([]);
     setName('');
     setDescription('');
@@ -62,7 +64,7 @@ const AddProduct = () => {
 
   return (
     <div className="flex-1 min-h-screen flex flex-col justify-between">
-      <form onSubmit={handleSubmit} className="md:p-10 p-4 space-y-5 max-w-lg">
+      <form key={formKey} onSubmit={handleSubmit} className="md:p-10 p-4 space-y-5 max-w-lg">
         <div>
           <p className="text-base font-medium">Product Image</p>
           <div className="flex flex-wrap items-center gap-3 mt-2">

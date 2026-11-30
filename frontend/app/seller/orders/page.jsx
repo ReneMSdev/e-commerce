@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from "react";
 import { assets } from "@/assets/assets";
 import { api } from "@/lib/api";
-import { paymentMethodLabel, paymentStatusLabel } from "@/lib/format";
+import { formatMoney, paymentMethodLabel, paymentStatusLabel } from "@/lib/format";
 import toast from "react-hot-toast";
 import Image from "next/image";
 import { useAppContext } from "@/context/AppContext";
@@ -61,7 +61,7 @@ const Orders = () => {
                                     <span>{order.address.phoneNumber}</span>
                                 </p>
                             </div>
-                            <p className="font-medium my-auto">{currency}{order.amount}</p>
+                            <p className="font-medium my-auto">{currency}{formatMoney(order.amount)}</p>
                             <div>
                                 <p className="flex flex-col">
                                     <span>Method : {paymentMethodLabel(order.paymentMethod)}</span>

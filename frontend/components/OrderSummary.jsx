@@ -1,11 +1,13 @@
 import { useAppContext } from "@/context/AppContext";
 import { api } from "@/lib/api";
+import { formatMoney } from "@/lib/format";
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 
 const OrderSummary = () => {
 
-  const { currency, router, getCartCount, getCartAmount, setCartItems } = useAppContext()
+  const { currency, router, getCartCount, getCartTotals, clearCart } = useAppContext()
+  const totals = getCartTotals()
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
@@ -39,7 +41,7 @@ const OrderSummary = () => {
     setPlacing(true);
     try {
       await api.placeOrder(selectedAddress.id);
-      setCartItems({}); // the API empties the cart when the order is placed
+      await clearCart(); // the API empties the cart when the order is placed
       router.push("/order-placed");
     } catch (error) {
       toast.error(`Couldn't place order: ${error.message}`);
@@ -123,7 +125,7 @@ const OrderSummary = () => {
         <div className="space-y-4">
           <div className="flex justify-between text-base font-medium">
             <p className="uppercase text-gray-600">Items {getCartCount()}</p>
-            <p className="text-gray-800">{currency}{getCartAmount()}</p>
+            <p className="text-gray-800">{currency}{formatMoney(totals.subtotal)}</p>
           </div>
           <div className="flex justify-between">
             <p className="text-gray-600">Shipping Fee</p>
@@ -131,11 +133,11 @@ const OrderSummary = () => {
           </div>
           <div className="flex justify-between">
             <p className="text-gray-600">Tax (2%)</p>
-            <p className="font-medium text-gray-800">{currency}{Math.floor(getCartAmount() * 0.02)}</p>
+            <p className="font-medium text-gray-800">{currency}{formatMoney(totals.tax)}</p>
           </div>
           <div className="flex justify-between text-lg md:text-xl font-medium border-t pt-3">
             <p>Total</p>
-            <p>{currency}{getCartAmount() + Math.floor(getCartAmount() * 0.02)}</p>
+            <p>{currency}{formatMoney(totals.total)}</p>
           </div>
         </div>
       </div>

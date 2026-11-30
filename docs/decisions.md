@@ -121,3 +121,9 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Hardcode a token; leave add-product untestable until Phase 6.
 **Why:** Lets every page be exercised against the mock now, while keeping the real code paths (token provider, direct Cloudinary upload) in place and the switches off by default.
 
+## 2026-11-30: Cart requests run one at a time
+
+**Decision:** The frontend queues cart requests (initial load, then each change) and runs them in order, computing each new quantity from the latest cart when the request runs. Checkout totals are computed in whole cents.
+**Alternatives:** Optimistic updates with rollback; debouncing clicks.
+**Why:** The independent verifier showed quick clicks sending stale quantities (3, 4, 4 instead of 3, 4, 5) and an early click overwriting a not-yet-loaded cart. A queue fixes both with little code, and the cart is small, so waiting for each request is acceptable. Cents avoid `Math.floor(x * 100)` turning 19.99 into 19.98.
+

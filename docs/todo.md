@@ -50,7 +50,8 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Promo codes: the checkout UI has a promo box with no API support; out of scope for now
 
 - [ ] Commit an end-to-end smoke test (Playwright) against the mock, so the Phase 2 checks can be re-run
-- [ ] Product page: load from `GET /api/products/{id}` and use the currency setting instead of a hardcoded `$`
+- [ ] Seller pages: redirect non-sellers instead of showing the API's 403
+- [ ] Empty states for My Orders and seller orders
 - [ ] Remove the dummy data from `frontend/assets/assets.js` once the backend has its own seed data
 
 ## Done recently
@@ -59,3 +60,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Phase 0: fixed lint (Next 15.5.29), removed template leftovers, moved app to `frontend/` with `api-spec/` and `backend-dotnet/` placeholders (2026-11-30)
 - [x] Phase 1: `api-spec/openapi.yaml` with Redocly lint and Prism mock server, plus verifier fixes (2026-11-30)
 - [x] Phase 2: frontend reads and writes everything through `lib/api.js`; verified end to end against the mock (2026-11-30)
+- [x] Phase 2 verifier fixes: cart quantity box, serialized cart updates, product page by id, cent-accurate totals, unavailable cart items, clean errors (2026-11-30)

@@ -24,6 +24,10 @@ services:
     environment:
       ConnectionStrings__Default: "Host=db;Port=5432;Database=quickcart;Username=quickcart;Password=quickcart_dev;GSS Encryption Mode=Disable"
       Database__MigrateOnStartup: "true"
+      # Local development: dev sign-in tokens until Clerk is configured
+      # (set Auth__Authority instead to use Clerk). Dev tokens require the Development environment.
+      ASPNETCORE_ENVIRONMENT: "Development"
+      Auth__DevSigningKey: "local-dev-only-compose-signing-key-not-a-secret-0123456789"
       Cors__AllowedOrigins__0: "http://localhost:3000"
     ports:
       - "5000:8080"

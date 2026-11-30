@@ -7,6 +7,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 {
     public DbSet<Product> Products => Set<Product>();
 
+    public DbSet<User> Users => Set<User>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Product>(product =>
@@ -20,6 +22,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             product.HasIndex(p => p.Category);
             product.HasIndex(p => p.CreatedAt);
             product.HasData(SeedData.Products);
+        });
+
+        modelBuilder.Entity<User>(user =>
+        {
+            user.Property(u => u.ExternalId).HasMaxLength(200);
+            user.HasIndex(u => u.ExternalId).IsUnique();
+            user.Property(u => u.Name).HasMaxLength(200);
+            user.Property(u => u.Email).HasMaxLength(320);
+            user.Property(u => u.ImageUrl).HasMaxLength(2000);
         });
     }
 }

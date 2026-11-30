@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using QuickCart.Api.Auth;
 using Testcontainers.PostgreSql;
 
 namespace QuickCart.Api.Tests;
@@ -7,11 +8,17 @@ namespace QuickCart.Api.Tests;
 /// <summary>
 /// Runs the real API in memory against a throwaway Postgres container
 /// (Testcontainers, so Docker must be running). Migrations, including the
-/// seed data, are applied at startup.
+/// seed data, are applied at startup. Auth uses development tokens signed
+/// with <see cref="SigningKey"/>; <see cref="Tokens"/> issues them.
 /// </summary>
-public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
+public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
     public const string AllowedOrigin = "http://localhost:3000";
+    public const string SigningKey = "test-signing-key-0123456789-0123456789-0123456789";
+
+    public DevTokenIssuer Tokens { get; } = new(SigningKey);
+
+    protected virtual string EnvironmentName => "Testing";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
@@ -26,11 +33,26 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Testing");
+        builder.UseEnvironment(EnvironmentName);
         builder.UseSetting("ConnectionStrings:Default", _postgres.GetConnectionString());
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
+        builder.UseSetting("Auth:DevSigningKey", SigningKey);
     }
+
+    /// <summary>A client that sends the given bearer token.</summary>
+    public HttpClient CreateClient(string token)
+    {
+        var client = CreateClient();
+        client.DefaultRequestHeaders.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", token);
+        return client;
+    }
+}
+
+/// <summary>The same API in the Development environment (enables the dev sign-in endpoint).</summary>
+public sealed class DevelopmentApiFactory : ApiFactory
+{
+    protected override string EnvironmentName => "Development";
 }
 
 [CollectionDefinition(Name)]

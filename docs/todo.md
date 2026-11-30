@@ -4,12 +4,11 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Now
 
-**Phase 4: Auth with Clerk**
-- [ ] Frontend: Clerk sign-in; token attached to API calls via `setTokenProvider` in `lib/api.js`; remove `NEXT_PUBLIC_DEV_TOKEN`
-- [ ] Decide what signed-out users get when adding to cart (cart endpoints need sign-in): redirect to sign-in, or a local cart merged at sign-in
-- [ ] Backend: JWT validation via Clerk's public keys, local user created on first request, seller policy from Clerk metadata, `GET /me`
-- [ ] Test isolation before the first test that writes data: reset the database per test (e.g. Respawn) or per class; current tests assume exactly the 10 seeded products
-- Done when: tests show signed-out users are blocked from protected endpoints and only sellers reach seller endpoints
+**Phase 4: Auth with Clerk** (pre-wired; needs Clerk keys)
+- [ ] Create the Clerk application and session token template (`docs/clerk-setup.md`), set the keys, and sign in for real
+- [ ] Remove `NEXT_PUBLIC_DEV_TOKEN` once the mock isn't used for signed-in flows
+- [ ] Test isolation before the first test that writes shared data (cart, orders, products): reset the database per test (e.g. Respawn) or per class; product tests assume exactly the 10 seeded products
+- Done when: real Clerk sign-in works end to end and only sellers reach seller endpoints (policy is in place and tested; the endpoints arrive in Phase 6)
 
 ## Next
 
@@ -51,7 +50,6 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Commit an end-to-end smoke test (Playwright) against the mock and the real API, so the Phase 2–3 checks can be re-run
 - [ ] CI (GitHub Actions): spec lint, frontend lint/build, `dotnet test`, `dotnet ef migrations has-pending-model-changes`, Docker image build (first build of the committed Dockerfile outside the sandbox)
 - [ ] Contract tests in CI: run Prism proxy against the .NET API to catch spec drift automatically
-- [ ] Seller pages: redirect non-sellers instead of showing the API's 403
 - [ ] Empty states for My Orders and seller orders
 - [ ] Remove the dummy data from `frontend/assets/assets.js` once the backend has its own seed data
 
@@ -64,3 +62,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Phase 2 verifier fixes: cart quantity box, serialized cart updates, product page by id, cent-accurate totals, unavailable cart items, clean errors (2026-11-30)
 - [x] Phase 3: .NET 10 Web API with products and health endpoints, EF Core + Postgres, seed data, 11 integration tests, Dockerfile and Compose; frontend verified against it (2026-11-30)
 - [x] Phase 3 verifier follow-ups: strict `category` (empty/repeated → 400), spec-value test for every product, test teardown order, Npgsql GSS log noise (2026-11-30)
+- [x] Phase 4 pre-wiring: JWT auth (Clerk or dev tokens), `/api/me` with user creation, Seller policy, dev sign-in menu, sign-in guards on cart/checkout/orders/seller area (2026-11-30)

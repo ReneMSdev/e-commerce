@@ -145,3 +145,15 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Lower the analysis level or drop warnings-as-errors.
 **Why:** Generated migrations trip CA1861, and `Method_condition_result` is the standard xUnit naming style; both are false positives. The Dockerfile copies `.editorconfig`, so container builds apply the same rules.
 
+## 2026-11-30: Auth pre-wired with development tokens until Clerk keys exist
+
+**Decision:** The API validates bearer tokens with ASP.NET's JwtBearer: Clerk session tokens when `Auth:Authority` is set, otherwise tokens signed with a local development key (allowed only in Development and Testing; startup fails elsewhere). A Development-only `POST /api/dev/token` issues tokens for a demo customer or seller, and the frontend shows a matching dev sign-in menu. Users are created on first `/api/me`, keyed by the token's `sub`; the seller role is read from the token each request and not stored.
+**Alternatives:** Wait for Clerk keys; mock auth entirely in the frontend; store roles in our database.
+**Why:** Everything after signature and issuer checks (claims, user creation, policies, frontend guards) runs the same code with either issuer, so most of Phase 4 is real and tested now. Keeping the role in Clerk metadata avoids two sources of truth.
+
+## 2026-11-30: Signed-out shoppers sign in before using the cart
+
+**Decision:** Adding to the cart, checking out, saving an address or viewing orders asks the user to sign in first. There is no guest cart.
+**Alternatives:** A browser-local cart merged into the account at sign-in.
+**Why:** Simpler and matches the API (the cart is per account). A local cart can be added later without API changes.
+

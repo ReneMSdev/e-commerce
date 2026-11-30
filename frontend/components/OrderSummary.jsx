@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 
 const OrderSummary = () => {
 
-  const { currency, router, getCartCount, getCartTotals, clearCart } = useAppContext()
+  const { auth, currency, router, getCartCount, getCartTotals, clearCart } = useAppContext()
   const totals = getCartTotals()
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -30,6 +30,10 @@ const OrderSummary = () => {
   // The API builds the order from the saved cart with its own prices; the
   // totals shown here are for display only.
   const createOrder = async () => {
+    if (!auth.isSignedIn) {
+      auth.requestSignIn();
+      return;
+    }
     if (!selectedAddress) {
       toast.error("Please select an address.");
       return;
@@ -51,8 +55,11 @@ const OrderSummary = () => {
   }
 
   useEffect(() => {
-    fetchUserAddresses();
-  }, [])
+    if (!auth.isLoaded) return;
+    setSelectedAddress(null);
+    if (auth.isSignedIn) fetchUserAddresses();
+    else setUserAddresses([]);
+  }, [auth.isLoaded, auth.sessionKey])
 
   return (
     <div className="w-full md:w-96 bg-gray-500/5 p-5">

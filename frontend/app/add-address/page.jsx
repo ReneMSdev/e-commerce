@@ -10,7 +10,7 @@ import toast from "react-hot-toast";
 
 const AddAddress = () => {
 
-    const { router } = useAppContext()
+    const { auth, router } = useAppContext()
     const [saving, setSaving] = useState(false)
 
     const [address, setAddress] = useState({
@@ -24,6 +24,10 @@ const AddAddress = () => {
 
     const onSubmitHandler = async (e) => {
         e.preventDefault();
+        if (!auth.isSignedIn) {
+            auth.requestSignIn();
+            return;
+        }
         setSaving(true);
         try {
             await api.createAddress(address);

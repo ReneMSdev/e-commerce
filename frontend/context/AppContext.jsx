@@ -1,5 +1,6 @@
 'use client'
 import { api } from "@/lib/api";
+import { useAuthContext } from "@/context/AuthContext";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
 import { orderTotals, toCents } from "@/lib/format";
@@ -15,10 +16,12 @@ export const AppContextProvider = (props) => {
 
     const currency = process.env.NEXT_PUBLIC_CURRENCY
     const router = useRouter()
+    const auth = useAuthContext()
 
     const [products, setProducts] = useState([])
     const [userData, setUserData] = useState(null)
     const [isSeller, setIsSeller] = useState(false)
+    const [userLoaded, setUserLoaded] = useState(false) // /api/me answered (or skipped) for this session
     // Cart as { [productId]: quantity }, loaded from and saved to the API.
     const [cartItems, setCartItems] = useState({})
     // cartRef always holds the latest cart, and cartQueue runs cart requests
@@ -36,14 +39,23 @@ export const AppContextProvider = (props) => {
     }
 
     const fetchUserData = async () => {
+        if (!auth.isSignedIn) {
+            setUserData(null)
+            setIsSeller(false)
+            setUserLoaded(true)
+            return
+        }
         try {
             const me = await api.getMe()
             setUserData(me)
             setIsSeller(me.isSeller)
-        } catch {
-            // Not signed in (or the API is down): browse as a guest.
+        } catch (error) {
+            // Token rejected or API down: treat as not signed in to the API.
             setUserData(null)
             setIsSeller(false)
+            if (error.status !== 401) toast.error(`Couldn't load your account: ${error.message}`)
+        } finally {
+            setUserLoaded(true)
         }
     }
 
@@ -70,7 +82,17 @@ export const AppContextProvider = (props) => {
     // Sets an item's quantity (computed from the latest cart when the request
     // runs). Resolves to true if the API accepted it. The API sets, not adds,
     // so on success the cart holds exactly the quantity sent.
-    const changeCart = (itemId, computeQuantity) => enqueueCart(async () => {
+    const changeCart = (itemId, computeQuantity) => {
+        // The cart belongs to an account: signed-out shoppers sign in first.
+        if (!auth.isSignedIn) {
+            toast("Sign in to use your cart.")
+            auth.requestSignIn()
+            return Promise.resolve(false)
+        }
+        return enqueueCartChange(itemId, computeQuantity)
+    }
+
+    const enqueueCartChange = (itemId, computeQuantity) => enqueueCart(async () => {
         const quantity = computeQuantity(cartRef.current[itemId] || 0)
         if (!Number.isInteger(quantity) || quantity < 0) return false
         if (quantity > 99) {
@@ -122,15 +144,23 @@ export const AppContextProvider = (props) => {
 
     useEffect(() => {
         fetchProductData()
-        fetchUserData()
-        fetchCart()
     }, [])
+
+    // Reload the user and cart whenever who is signed in changes.
+    useEffect(() => {
+        if (!auth.isLoaded) return
+        setUserLoaded(false)
+        fetchUserData()
+        if (auth.isSignedIn) fetchCart()
+        else enqueueCart(async () => applyCart({}))
+    }, [auth.isLoaded, auth.sessionKey])
 
     const value = {
         currency, router,
         isSeller, setIsSeller,
-        userData, fetchUserData,
+        userData, userLoaded, fetchUserData,
         products, fetchProductData,
+        auth,
         cartItems, fetchCart, clearCart,
         addToCart, updateCartQuantity,
         getCartCount, getCartTotals

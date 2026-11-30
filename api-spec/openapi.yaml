@@ -392,7 +392,14 @@ components:
       type: http
       scheme: bearer
       bearerFormat: JWT
-      description: Clerk session token from the frontend's Clerk SDK.
+      description: |
+        Clerk session token from the frontend's Clerk SDK, customized (in the
+        Clerk dashboard) to carry these claims, which backends rely on:
+        `sub` (Clerk user ID, required), `email` (required), `name`,
+        `picture` (image URL) and `role` (`seller` for sellers, from the
+        user's public metadata). Tokens without `sub` or `email` get 401.
+        Backends validate the signature and issuer against Clerk's JWKS, and
+        may check `azp` against the frontend's origins.
 
   parameters:
     ProductId:

@@ -5,6 +5,7 @@ import Link from 'next/link'
 import { useAppContext } from '@/context/AppContext'
 import Image from 'next/image'
 import Logo from './Logo'
+import AccountButton from './AccountButton'
 
 const Navbar = () => {
   const { isSeller, router } = useAppContext()
@@ -54,13 +55,7 @@ const Navbar = () => {
           src={assets.search_icon}
           alt='search icon'
         />
-        <button className='flex items-center gap-2 hover:text-gray-900 transition'>
-          <Image
-            src={assets.user_icon}
-            alt='user icon'
-          />
-          Account
-        </button>
+        <AccountButton />
       </ul>
 
       <div className='flex items-center md:hidden gap-3'>
@@ -72,13 +67,7 @@ const Navbar = () => {
             Seller Dashboard
           </button>
         )}
-        <button className='flex items-center gap-2 hover:text-gray-900 transition'>
-          <Image
-            src={assets.user_icon}
-            alt='user icon'
-          />
-          Account
-        </button>
+        <AccountButton />
       </div>
     </nav>
   )

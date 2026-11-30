@@ -81,4 +81,8 @@ export const api = {
   createProduct: (product) => request("POST", "/api/seller/products", { body: product }),
   listSellerOrders: () => request("GET", "/api/seller/orders"),
   createUploadSignature: () => request("POST", "/api/seller/uploads/signature"),
+
+  // Development sign-in on the .NET API (Development environment only; not
+  // part of the spec and absent from the mock server).
+  devToken: (role) => request("POST", "/api/dev/token", { body: { role }, auth: false }),
 };

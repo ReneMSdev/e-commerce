@@ -23,7 +23,8 @@ Imports use the `@/` alias for this folder (`jsconfig.json`).
 
 ## Conventions
 
+- Sign-in (`context/AuthContext.jsx`): Clerk when `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY` is set (see `docs/clerk-setup.md`); otherwise `NEXT_PUBLIC_DEV_AUTH=true` gives a development sign-in menu (demo customer or seller, tokens from the .NET API's `/api/dev/token`); otherwise a static `NEXT_PUBLIC_DEV_TOKEN` for the mock. Components read `auth` from `useAppContext()` (`isSignedIn`, `requestSignIn()`, ...). The cart, checkout, addresses and orders need sign-in; the seller area needs the seller role.
 - All API calls go through `lib/api.js`; pages and components don't call `fetch` directly. Errors surface as `ApiError` (with the problem details) and are shown with `react-hot-toast`.
 - Env vars (see `.env.example`): `NEXT_PUBLIC_API_URL` (defaults to the mock, http://localhost:4010); `NEXT_PUBLIC_DEV_TOKEN` and `NEXT_PUBLIC_FAKE_UPLOADS` are for mock testing only and go away with Clerk (Phase 4) and real uploads (Phase 6). `NEXT_PUBLIC_*` values are built into the browser bundle, so never put secrets in them, and rebuild after changing them.
-- To run against the .NET API: start it (see `backend-dotnet/CLAUDE.md`), set `NEXT_PUBLIC_API_URL=http://localhost:5000` and run on port 3000 (the API's CORS allows only http://localhost:3000).
+- To run against the .NET API: start it (see `backend-dotnet/CLAUDE.md`), set `NEXT_PUBLIC_API_URL=http://localhost:5000` and `NEXT_PUBLIC_DEV_AUTH=true`, and run on port 3000 (the API's CORS allows only http://localhost:3000).
 - To run against the mock: start `npm run mock` in `api-spec/`, then set `NEXT_PUBLIC_DEV_TOKEN=dev` and `NEXT_PUBLIC_FAKE_UPLOADS=true` in `.env` and run `npm run dev`.

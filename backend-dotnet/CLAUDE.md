@@ -22,6 +22,7 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 - `Services/`: business logic, behind interfaces registered in `Program.cs`
 - `Data/`: `AppDbContext`, `SeedData` (starter catalog, applied by the InitialCreate migration), `Migrations/` (generated)
 - `Domain/`: entities and enums; `Contracts/`: request/response records matching spec schemas
+- `Auth/`: bearer-token setup (`AuthSetup`), settings, claim names, the `Seller` policy, and `DevTokenIssuer`
 
 ## Conventions
 
@@ -29,4 +30,6 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 - Path IDs bind as `Guid` without a route constraint, so malformed IDs are 400 (spec rule), not 404.
 - Tables and columns are snake_case (EFCore.NamingConventions). Plain Postgres features only.
 - Config: `ConnectionStrings:Default`, `Cors:AllowedOrigins`, `Database:MigrateOnStartup` (true in Development and Compose; deployed environments migrate separately). The dev database password in `appsettings.Development.json` and `docker-compose.yml` is for the local container only.
-- Tests are integration tests through `WebApplicationFactory` against real Postgres; add one per spec behavior.
+- Auth: `Auth:Authority` (Clerk issuer) validates Clerk session tokens; without it, `Auth:DevSigningKey` validates locally signed tokens (Development and Testing only; startup fails otherwise) and `POST /api/dev/token` (Development only, not in the spec) issues them for a demo customer or seller. Protected endpoints use `[Authorize]`; seller endpoints use `[Authorize(Policy = Policies.Seller)]`. The role comes from the token's `role` claim and isn't stored. Clerk steps: `docs/clerk-setup.md`.
+- Users are created on first authenticated request (`IUserService.GetOrCreateAsync`), keyed by the token's `sub`.
+- Tests are integration tests through `WebApplicationFactory` against real Postgres; add one per spec behavior. `ApiFactory.Tokens` issues test tokens; use a fresh `sub` per test so tests don't share users.

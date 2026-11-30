@@ -5,7 +5,6 @@ Each phase is done only when its "done when" check has been run and verified.
 ## Now
 
 **Phase 0: Project setup**
-- [ ] Add root `CLAUDE.md` (stack, commands, project rules) and `.claude/settings.json` allow rules for check commands
 - [ ] Fix `npm run lint` config error
 - [ ] Restructure into `/frontend`, `/backend-dotnet`, `/api-spec`
 - [ ] Remove unused template leftovers (`lib/authSeller.js`, MongoDB/Inngest env vars, `ecommerce-inngest` package name)
@@ -63,3 +62,4 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Done recently
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
+- [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)

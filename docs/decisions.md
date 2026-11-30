@@ -60,3 +60,9 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Decision:** Orders are placed without payment (cash on delivery), as the frontend already assumes.
 **Alternatives:** Stripe integration.
 **Why:** Keeps scope on the backend skills that matter for the job search.
+
+## 2026-11-30: Untrack .env without rewriting history
+
+**Decision:** Stop tracking `.env` and ignore `.env*` (except `.env.example`) going forward; leave commit 6e2d053 in history.
+**Alternatives:** Rewrite `main` history to drop `.env` from every commit and force-push.
+**Why:** Every secret value in that committed `.env` was empty, so history holds no real secrets. A rewrite would change every commit hash on `main` and require a force-push for no security gain.

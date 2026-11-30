@@ -1,10 +1,11 @@
 # Status
 
-_Last verified: 2026-11-30 at 14e7e5b (verifier: all Phase 0 claims confirmed)_
+_Last verified: 2026-11-30 at 2fc6de9 + uncommitted Phase 1 changes_
 
-Phase 0 (project setup) is done: the Next.js app lives in `frontend/`, lint
-and build pass, and template leftovers are gone. There is no backend yet. Next
-up: Phase 1, the OpenAPI spec (see `docs/todo.md`).
+Phases 0 (project setup) and 1 (API contract) are done: the Next.js app lives
+in `frontend/`, and `api-spec/openapi.yaml` defines the API with a working mock
+server. There is no backend yet. Next up: Phase 2, connecting the frontend to
+the API (see `docs/todo.md`).
 
 ## Frontend
 
@@ -31,7 +32,19 @@ hardcoded to `true`.
 
 ## API spec
 
-**State:** not started (`api-spec/` holds a placeholder README).
+**State:** `api-spec/openapi.yaml` (OpenAPI 3.1) defines 14 operations on 11
+paths: health, products, `/me`, cart, addresses, orders, and seller products,
+orders and upload signature. Bearer auth (Clerk token) everywhere except health
+and products; errors are RFC 9457 problem details. Prism serves it as a mock on
+port 4010, returning the spec's examples.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Lint / validate | passing | `npm run lint` in `api-spec/`: "Your API description is valid", 0 warnings, 1 intentional ignore (uncommitted, 2026-11-30) |
+| Mock server | passing | `npm run mock` + curl: 18 requests across all 14 operations returned the expected status (200/201 with token; 401 without; 400 on invalid bodies) and example data (uncommitted, 2026-11-30) |
+
+**Known issues:** the mock is static (writes don't change later reads), and its
+error bodies are placeholder values.
 
 ## Backend (.NET)
 

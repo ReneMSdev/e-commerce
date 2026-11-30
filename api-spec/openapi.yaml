@@ -1,0 +1,809 @@
+openapi: 3.1.0
+info:
+  title: QuickCart API
+  version: 0.1.0
+  summary: REST API shared by the QuickCart frontend and every backend.
+  description: |
+    The contract between the Next.js frontend and the backends (.NET first,
+    Java later). Every backend implements this spec exactly; change the spec
+    first, then the code.
+
+    Conventions:
+    - JSON field names are camelCase. IDs are UUID strings.
+    - Money is a JSON number with at most two decimal places, in the store's
+      single currency (the frontend shows the symbol). Backends store it as a
+      decimal type, never floating point.
+    - Timestamps are ISO 8601 date-times in UTC.
+    - Errors use RFC 9457 problem details (`application/problem+json`).
+    - Authenticated endpoints take a Clerk session token as a bearer token.
+      Seller endpoints also require the `seller` role, read from the user's
+      Clerk public metadata.
+  license:
+    name: UNLICENSED
+    identifier: UNLICENSED
+servers:
+  - url: http://localhost:4010
+    description: Mock server (Prism, `npm run mock` in api-spec/)
+  - url: http://localhost:5000
+    description: .NET backend, local development
+tags:
+  - name: Health
+    description: Liveness check for hosting.
+  - name: Products
+    description: The public product catalog.
+  - name: Account
+    description: The signed-in user.
+  - name: Cart
+    description: The signed-in user's cart, stored on the server.
+  - name: Addresses
+    description: The signed-in user's saved delivery addresses.
+  - name: Orders
+    description: Placing orders and viewing the signed-in user's orders.
+  - name: Seller
+    description: Seller dashboard. Requires the seller role.
+
+paths:
+  /api/health:
+    get:
+      tags: [Health]
+      operationId: getHealth
+      summary: Liveness check
+      description: Used by hosting health probes. Doesn't touch the database.
+      security: []
+      responses:
+        "200":
+          description: The API is running.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Health"
+
+  /api/products:
+    get:
+      tags: [Products]
+      operationId: listProducts
+      summary: List products in the store
+      description: Newest first. No pagination yet; the catalog is small.
+      security: []
+      parameters:
+        - name: category
+          in: query
+          required: false
+          description: Only return products in this category.
+          schema:
+            $ref: "#/components/schemas/Category"
+      responses:
+        "200":
+          description: Products, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+              examples:
+                products:
+                  $ref: "#/components/examples/ProductList"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+
+  /api/products/{productId}:
+    parameters:
+      - $ref: "#/components/parameters/ProductId"
+    get:
+      tags: [Products]
+      operationId: getProduct
+      summary: Get one product
+      security: []
+      responses:
+        "200":
+          description: The product.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+              examples:
+                airpods:
+                  $ref: "#/components/examples/AirPods"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/me:
+    get:
+      tags: [Account]
+      operationId: getMe
+      summary: Get the signed-in user
+      description: |
+        Creates the local user record on the first call with a valid token,
+        using the name, email and image from the Clerk token.
+      responses:
+        "200":
+          description: The signed-in user.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Me"
+              examples:
+                me:
+                  $ref: "#/components/examples/SellerUser"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/cart:
+    get:
+      tags: [Cart]
+      operationId: getCart
+      summary: Get the signed-in user's cart
+      responses:
+        "200":
+          description: The cart. Empty carts have an empty `items` array.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+              examples:
+                cart:
+                  $ref: "#/components/examples/CartWithItem"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/cart/items/{productId}:
+    parameters:
+      - $ref: "#/components/parameters/ProductId"
+    put:
+      tags: [Cart]
+      operationId: setCartItem
+      summary: Set a product's quantity in the cart
+      description: |
+        Sets the quantity (not adds to it). A quantity of 0 removes the item.
+        Returns the whole updated cart.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SetCartItemRequest"
+      responses:
+        "200":
+          description: The updated cart.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Cart"
+              examples:
+                cart:
+                  $ref: "#/components/examples/CartWithItem"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+
+  /api/addresses:
+    get:
+      tags: [Addresses]
+      operationId: listAddresses
+      summary: List the signed-in user's saved addresses
+      responses:
+        "200":
+          description: Saved addresses, oldest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Address"
+              examples:
+                addresses:
+                  $ref: "#/components/examples/AddressList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Addresses]
+      operationId: createAddress
+      summary: Save a new address
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/AddressInput"
+      responses:
+        "201":
+          description: The saved address.
+          headers:
+            Location:
+              description: URL of the new address.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Address"
+              examples:
+                address:
+                  $ref: "#/components/examples/JaneAddress"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/orders:
+    get:
+      tags: [Orders]
+      operationId: listMyOrders
+      summary: List the signed-in user's orders
+      responses:
+        "200":
+          description: Orders, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+              examples:
+                orders:
+                  $ref: "#/components/examples/OrderList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+    post:
+      tags: [Orders]
+      operationId: placeOrder
+      summary: Place an order from the cart
+      description: |
+        Creates an order from the signed-in user's current cart and empties
+        the cart. Prices come from the database at the time of the order;
+        the client never sends prices or totals. Payment is cash on delivery.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PlaceOrderRequest"
+      responses:
+        "201":
+          description: The new order.
+          headers:
+            Location:
+              description: URL of the new order.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+              examples:
+                placed:
+                  $ref: "#/components/examples/PlacedOrder"
+        "400":
+          description: |
+            Invalid request: the cart is empty, or the address doesn't
+            belong to the user.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+
+  /api/seller/products:
+    get:
+      tags: [Seller]
+      operationId: listSellerProducts
+      summary: List the signed-in seller's products
+      responses:
+        "200":
+          description: The seller's products, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Product"
+              examples:
+                products:
+                  $ref: "#/components/examples/SellerProductList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+    post:
+      tags: [Seller]
+      operationId: createProduct
+      summary: Add a product
+      description: |
+        Images are uploaded straight from the browser to Cloudinary first
+        (see `createUploadSignature`); this request carries their URLs.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ProductInput"
+      responses:
+        "201":
+          description: The new product.
+          headers:
+            Location:
+              description: URL of the new product.
+              schema:
+                type: string
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Product"
+              examples:
+                airpods:
+                  $ref: "#/components/examples/AirPods"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/seller/orders:
+    get:
+      tags: [Seller]
+      operationId: listSellerOrders
+      summary: List orders that include the signed-in seller's products
+      description: |
+        Each order is returned whole, including items from other sellers.
+        Newest first.
+      responses:
+        "200":
+          description: Orders, newest first.
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Order"
+              examples:
+                orders:
+                  $ref: "#/components/examples/OrderList"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+  /api/seller/uploads/signature:
+    post:
+      tags: [Seller]
+      operationId: createUploadSignature
+      summary: Get a signature for a direct Cloudinary image upload
+      description: |
+        The browser uploads the image file straight to Cloudinary with these
+        values, so image bytes never pass through the API. The API secret is
+        never sent to the client.
+      responses:
+        "200":
+          description: Upload parameters, valid for a short time.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/UploadSignature"
+              examples:
+                signature:
+                  $ref: "#/components/examples/UploadSignature"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+
+security:
+  - bearerAuth: []
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Clerk session token from the frontend's Clerk SDK.
+
+  parameters:
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema:
+        type: string
+        format: uuid
+
+  responses:
+    BadRequest:
+      description: The request is invalid. `errors` lists problems per field.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Unauthorized:
+      description: Missing or invalid bearer token.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    Forbidden:
+      description: Signed in, but not a seller.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+    NotFound:
+      description: No such resource.
+      content:
+        application/problem+json:
+          schema:
+            $ref: "#/components/schemas/ProblemDetails"
+
+  schemas:
+    Health:
+      type: object
+      required: [status]
+      properties:
+        status:
+          type: string
+          const: ok
+
+    Money:
+      type: number
+      minimum: 0
+      multipleOf: 0.01
+      description: Amount in the store currency, at most two decimal places.
+
+    Category:
+      type: string
+      enum: [Earphone, Headphone, Watch, Smartphone, Laptop, Camera, Accessories]
+
+    Product:
+      type: object
+      required: [id, name, description, category, price, offerPrice, images, createdAt]
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        category:
+          $ref: "#/components/schemas/Category"
+        price:
+          $ref: "#/components/schemas/Money"
+        offerPrice:
+          description: The price customers pay. Never above `price`.
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        images:
+          type: array
+          minItems: 1
+          maxItems: 4
+          description: Image URLs; the first is the main image.
+          items:
+            type: string
+            format: uri
+        createdAt:
+          type: string
+          format: date-time
+
+    ProductInput:
+      type: object
+      required: [name, description, category, price, offerPrice, images]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 200
+        description:
+          type: string
+          minLength: 1
+          maxLength: 5000
+        category:
+          $ref: "#/components/schemas/Category"
+        price:
+          $ref: "#/components/schemas/Money"
+        offerPrice:
+          description: Must not be above `price` (checked by the backend).
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        images:
+          type: array
+          minItems: 1
+          maxItems: 4
+          items:
+            type: string
+            format: uri
+
+    Me:
+      type: object
+      required: [id, name, email, isSeller]
+      properties:
+        id:
+          type: string
+          format: uuid
+          description: The local user ID (not the Clerk user ID).
+        name:
+          type: string
+        email:
+          type: string
+          format: email
+        imageUrl:
+          type: [string, "null"]
+          format: uri
+        isSeller:
+          type: boolean
+
+    CartItem:
+      type: object
+      required: [productId, quantity]
+      properties:
+        productId:
+          type: string
+          format: uuid
+        quantity:
+          type: integer
+          minimum: 1
+
+    Cart:
+      type: object
+      required: [items]
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/CartItem"
+
+    SetCartItemRequest:
+      type: object
+      required: [quantity]
+      properties:
+        quantity:
+          type: integer
+          minimum: 0
+          maximum: 99
+          description: New quantity; 0 removes the item.
+
+    AddressInput:
+      type: object
+      required: [fullName, phoneNumber, postalCode, area, city, state]
+      properties:
+        fullName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        phoneNumber:
+          type: string
+          minLength: 1
+          maxLength: 30
+        postalCode:
+          type: string
+          minLength: 1
+          maxLength: 20
+          description: A string so leading zeros survive.
+        area:
+          type: string
+          minLength: 1
+          maxLength: 300
+          description: Street address.
+        city:
+          type: string
+          minLength: 1
+          maxLength: 100
+        state:
+          type: string
+          minLength: 1
+          maxLength: 100
+
+    Address:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: string
+              format: uuid
+        - $ref: "#/components/schemas/AddressInput"
+
+    PlaceOrderRequest:
+      type: object
+      required: [addressId]
+      properties:
+        addressId:
+          type: string
+          format: uuid
+
+    OrderItem:
+      type: object
+      required: [productId, name, image, unitPrice, quantity]
+      description: A copy of the product as it was when the order was placed.
+      properties:
+        productId:
+          type: string
+          format: uuid
+        name:
+          type: string
+        image:
+          type: string
+          format: uri
+        unitPrice:
+          $ref: "#/components/schemas/Money"
+        quantity:
+          type: integer
+          minimum: 1
+
+    Order:
+      type: object
+      required:
+        [id, items, subtotal, tax, amount, address, status, paymentMethod, paymentStatus, createdAt]
+      description: |
+        Totals are calculated by the backend, matching what the frontend
+        shows at checkout: `subtotal` is the sum of unitPrice × quantity
+        (`unitPrice` is the product's `offerPrice`), `tax` is 2% of the
+        subtotal rounded down to a whole currency unit, shipping is free, and
+        `amount` = `subtotal` + `tax`.
+      properties:
+        id:
+          type: string
+          format: uuid
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: "#/components/schemas/OrderItem"
+        subtotal:
+          $ref: "#/components/schemas/Money"
+        tax:
+          $ref: "#/components/schemas/Money"
+        amount:
+          description: Total charged.
+          allOf:
+            - $ref: "#/components/schemas/Money"
+        address:
+          description: A copy of the delivery address when the order was placed.
+          allOf:
+            - $ref: "#/components/schemas/Address"
+        status:
+          type: string
+          enum: [placed, shipped, delivered, cancelled]
+        paymentMethod:
+          type: string
+          enum: [cod]
+          description: Cash on delivery is the only method.
+        paymentStatus:
+          type: string
+          enum: [pending, paid]
+        createdAt:
+          type: string
+          format: date-time
+
+    UploadSignature:
+      type: object
+      required: [cloudName, apiKey, timestamp, signature, folder]
+      properties:
+        cloudName:
+          type: string
+        apiKey:
+          type: string
+          description: Cloudinary's public API key (not the secret).
+        timestamp:
+          type: integer
+          description: Unix time in seconds, included in the signature.
+        signature:
+          type: string
+        folder:
+          type: string
+
+    ProblemDetails:
+      type: object
+      description: RFC 9457 problem details.
+      properties:
+        type:
+          type: string
+        title:
+          type: string
+        status:
+          type: integer
+        detail:
+          type: string
+        instance:
+          type: string
+        errors:
+          type: object
+          description: Validation errors, keyed by field name.
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+  examples:
+    AirPods:
+      summary: A product
+      value: &airpods
+        id: 3f6c1a52-8b1e-4d6a-9c2f-1a7e5b9d0c11
+        name: Apple AirPods Pro 2nd gen
+        description: Apple AirPods Pro (2nd Gen) with MagSafe Case (USB-C) provide excellent sound, active noise cancellation, and a comfortable fit.
+        category: Earphone
+        price: 499.99
+        offerPrice: 399.99
+        images:
+          - https://raw.githubusercontent.com/avinashdm/gs-images/main/quickcart/k4dafzhwhgcn5tnoylrw.webp
+          - https://raw.githubusercontent.com/avinashdm/gs-images/main/quickcart/j212frakb8hdrhvhajhg.webp
+        createdAt: "2025-02-04T11:07:16Z"
+    JaneAddress:
+      summary: An address
+      value: &janeaddress
+        id: 9c4a7e13-2b5f-4d8c-a1e9-4b6f0c2d5e44
+        fullName: Jane Doe
+        phoneNumber: "512-555-0100"
+        postalCode: "78701"
+        area: 123 Congress Ave
+        city: Austin
+        state: TX
+    PlacedOrder:
+      summary: An order
+      value: &placedorder
+        id: 5b9e2c84-1d7a-4f3b-8e6c-3a0d9f1b4c33
+        items:
+          - productId: 3f6c1a52-8b1e-4d6a-9c2f-1a7e5b9d0c11
+            name: Apple AirPods Pro 2nd gen
+            image: https://raw.githubusercontent.com/avinashdm/gs-images/main/quickcart/k4dafzhwhgcn5tnoylrw.webp
+            unitPrice: 399.99
+            quantity: 1
+        subtotal: 399.99
+        tax: 7
+        amount: 406.99
+        address: *janeaddress
+        status: placed
+        paymentMethod: cod
+        paymentStatus: pending
+        createdAt: "2025-02-04T12:33:46Z"
+    ProductList:
+      summary: Products in the store
+      value:
+        - *airpods
+        - id: 8d2e4b71-0c3f-4e9a-b5d6-2f8a1c7e3b22
+          name: Bose QuietComfort 45
+          description: The Bose QuietComfort 45 headphones are engineered for exceptional sound quality and noise cancellation, with a 24-hour battery life.
+          category: Headphone
+          price: 429.99
+          offerPrice: 329.99
+          images:
+            - https://raw.githubusercontent.com/avinashdm/gs-images/main/quickcart/m16coelz8ivkk9f0nwrz.webp
+          createdAt: "2025-02-04T11:08:30Z"
+    SellerProductList:
+      summary: One seller's products
+      value:
+        - *airpods
+    OrderList:
+      summary: A list of orders
+      value:
+        - *placedorder
+    AddressList:
+      summary: Saved addresses
+      value:
+        - *janeaddress
+    SellerUser:
+      summary: A signed-in seller
+      value:
+        id: 1e7d3f95-6a2c-4b8e-9f0d-5c3b2a1e6f55
+        name: Jane Doe
+        email: jane@example.com
+        imageUrl: null
+        isSeller: true
+    CartWithItem:
+      summary: A cart with one item
+      value:
+        items:
+          - productId: 3f6c1a52-8b1e-4d6a-9c2f-1a7e5b9d0c11
+            quantity: 1
+    UploadSignature:
+      summary: Upload parameters
+      value:
+        cloudName: demo-cloud
+        apiKey: "123456789012345"
+        timestamp: 1738672426
+        signature: 0f1e2d3c4b5a69788796a5b4c3d2e1f00f1e2d3c
+        folder: quickcart/products

@@ -1,0 +1,13 @@
+{
+  "name": "quickcart-api-spec",
+  "private": true,
+  "description": "OpenAPI contract for the QuickCart API, with lint and mock-server scripts.",
+  "scripts": {
+    "lint": "redocly lint openapi.yaml",
+    "mock": "prism mock openapi.yaml --port 4010"
+  },
+  "devDependencies": {
+    "@redocly/cli": "2.86.0",
+    "@stoplight/prism-cli": "5.16.0"
+  }
+}

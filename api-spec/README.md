@@ -1,4 +1,25 @@
 # API spec
 
-`openapi.yaml` (Phase 1) will define the REST API between the frontend and every
-backend. Backends implement it exactly; change the spec first, then the code.
+`openapi.yaml` is the REST contract between the frontend and every backend
+(.NET first, Java later). Backends implement it exactly; change the spec first,
+then the code.
+
+## Commands (run in `api-spec/`)
+
+| Purpose | Command |
+|---|---|
+| Install tools | `npm ci` |
+| Lint / validate | `npm run lint` (Redocly; also checks examples against schemas) |
+| Mock server | `npm run mock` → http://localhost:4010 (Prism) |
+
+The mock server returns the examples from the spec, validates request bodies
+(400 on invalid input) and requires an `Authorization: Bearer <anything>`
+header on protected endpoints (401 without one). It is static: writes don't
+change what later reads return.
+
+## Lint configuration
+
+- `redocly.yaml`: Redocly's recommended rules, minus the rule against
+  localhost server URLs (the servers listed are for local development).
+- `.redocly.lint-ignore.yaml`: the health check is exempt from "every
+  operation needs a 4xx response"; it has none by design.

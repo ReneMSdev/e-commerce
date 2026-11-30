@@ -1,0 +1,5 @@
+extends:
+  - recommended
+rules:
+  # The servers list is for local development (mock server and local backend).
+  no-server-example.com: off

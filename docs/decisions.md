@@ -79,3 +79,27 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Separate repos per app.
 **Why:** The spec, both backends and the frontend change together; one repo keeps them in one commit and one set of state docs.
 
+## 2026-11-30: API naming and data conventions
+
+**Decision:** The spec uses REST-style names instead of the dummy data's MongoDB shapes: `id` (UUID) instead of `_id`/`__v`; `images` instead of `image`; `createdAt` (ISO 8601) instead of epoch-millisecond `date`; `postalCode` as a string instead of numeric `pincode`; lowercase status values (`placed`, `shipped`, ...) instead of display text. Money is a JSON number with at most two decimals, stored as a decimal type by backends. Errors are RFC 9457 problem details. Paths are prefixed with `/api`.
+**Alternatives:** Keep the dummy data's field names so the frontend needs fewer changes.
+**Why:** The dummy shapes are MongoDB artifacts that neither .NET nor Java would produce naturally. A numeric postal code drops leading zeros. ASP.NET Core and Spring both produce problem details out of the box. The frontend needs reworking in Phase 2 anyway.
+
+## 2026-11-30: Server-side cart; orders placed from the cart
+
+**Decision:** The cart is stored on the server (`PUT /api/cart/items/{productId}` sets a quantity; 0 removes). `POST /api/orders` takes only an `addressId`, builds the order from the user's cart with database prices, and empties the cart.
+**Alternatives:** Keep the cart in the browser and send items (or items with prices) when placing an order.
+**Why:** The cart survives refreshes and devices, and the client can never send prices or totals.
+
+## 2026-11-30: Order totals match the current checkout display
+
+**Decision:** `subtotal` = sum of offerPrice × quantity; `tax` = 2% of subtotal rounded down to a whole currency unit; shipping free; `amount` = subtotal + tax. Orders return all three.
+**Alternatives:** Round tax to cents.
+**Why:** It's what `components/OrderSummary.jsx` already shows, and the dummy order's 406.99 total (399.99 + 7) follows this rule. Changing it is a product decision for later, made in the spec first.
+
+## 2026-11-30: Spec tooling: Redocly and Prism
+
+**Decision:** `api-spec/` has its own `package.json` with Redocly CLI (`npm run lint`) and Prism (`npm run mock`, port 4010), pinned to exact versions.
+**Alternatives:** Swagger editor only; a hand-written mock server; json-server.
+**Why:** Redocly validates the spec and checks examples against their schemas. Prism serves the spec directly, validates requests and enforces the auth header, so the mock can't drift from the contract.
+

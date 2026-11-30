@@ -4,18 +4,15 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Now
 
-**Phase 1: API contract**
-- [ ] Write `api-spec/openapi.yaml` from the dummy data shapes: products, cart, addresses, orders, `/me`, seller endpoints
-- [ ] Add a mock server that serves the spec
-- Done when: the spec validates and the mock server answers every endpoint
+**Phase 2: Connect the frontend to the API**
+- [ ] Add `lib/api.js` (base URL from `NEXT_PUBLIC_API_URL`, attaches auth token)
+- [ ] Replace all six dummy-data loads with API calls
+- [ ] Update field names to the spec: `_id` → `id`, `image` → `images`, `pincode` → `postalCode`, `date` → `createdAt`, order `amount`/`status` values
+- [ ] Wire up forms: add address, place order, add product
+- [ ] Cart: read and update through the cart endpoints instead of React-only state
+- Done when: every page works against the mock API, with no dummy-data imports left
 
 ## Next
-
-**Phase 2: Connect the frontend to the API**
-- [ ] Add `lib/api.js` (base URL from env var, attaches auth token)
-- [ ] Replace all six dummy-data loads with API calls
-- [ ] Wire up forms: add address, place order, add product
-- Done when: every page works against the mock API, with no dummy-data imports left
 
 **Phase 3: .NET backend foundation**
 - [ ] ASP.NET Core Web API (controllers → services → EF Core) plus test project
@@ -60,3 +57,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
 - [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)
 - [x] Phase 0: fixed lint (Next 15.5.29), removed template leftovers, moved app to `frontend/` with `api-spec/` and `backend-dotnet/` placeholders (2026-11-30)
+- [x] Phase 1: `api-spec/openapi.yaml` with Redocly lint and Prism mock server (2026-11-30)

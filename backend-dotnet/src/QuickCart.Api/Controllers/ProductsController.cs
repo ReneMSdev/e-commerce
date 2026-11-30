@@ -16,14 +16,17 @@ public class ProductsController(IProductService products) : ControllerBase
         [FromQuery] string? category, CancellationToken cancellationToken)
     {
         Category? filter = null;
-        if (category is not null)
+        if (Request.Query.TryGetValue("category", out var values))
         {
-            // Exact enum names only: no numbers ("2") and no other casing.
-            if (!Enum.TryParse<Category>(category, ignoreCase: false, out var parsed)
+            // Exactly one value, and an exact enum name: no empty value, no
+            // repeats, no numbers ("2") and no other casing.
+            category = values.Count == 1 ? values[0] : null;
+            if (string.IsNullOrEmpty(category)
+                || !Enum.TryParse<Category>(category, ignoreCase: false, out var parsed)
                 || !Enum.IsDefined(parsed)
                 || !string.Equals(parsed.ToString(), category, StringComparison.Ordinal))
             {
-                ModelState.AddModelError(nameof(category), $"'{category}' is not a valid category.");
+                ModelState.AddModelError(nameof(category), $"'{values}' is not a valid category.");
                 return ValidationProblem(ModelState);
             }
 

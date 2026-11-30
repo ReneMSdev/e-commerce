@@ -60,7 +60,9 @@ public class ProductsEndpointTests(ApiFactory factory)
     [InlineData("Foo")]
     [InlineData("2")]
     [InlineData("watch")]
-    public async Task List_rejects_unknown_category_with_problem_details(string category)
+    [InlineData("")]
+    [InlineData("Watch&category=Laptop")]
+    public async Task List_rejects_invalid_category_with_problem_details(string category)
     {
         var response = await _client.GetAsync($"/api/products?category={category}");
 
@@ -85,6 +87,24 @@ public class ProductsEndpointTests(ApiFactory factory)
         Assert.Equal(399.99m, product.GetProperty("offerPrice").GetDecimal());
         Assert.Equal(4, product.GetProperty("images").GetArrayLength());
         Assert.Equal(new DateTimeOffset(2025, 2, 4, 11, 7, 16, TimeSpan.Zero), product.GetProperty("createdAt").GetDateTimeOffset());
+    }
+
+    [Fact]
+    public async Task Every_product_has_valid_spec_values()
+    {
+        var products = (await ReadJson(await _client.GetAsync("/api/products"))).EnumerateArray().ToList();
+
+        foreach (var product in products)
+        {
+            var price = product.GetProperty("price").GetDecimal();
+            var offerPrice = product.GetProperty("offerPrice").GetDecimal();
+            Assert.InRange(offerPrice, 0m, price);
+            Assert.Equal(decimal.Round(price, 2), price);
+            Assert.Equal(decimal.Round(offerPrice, 2), offerPrice);
+            Assert.InRange(product.GetProperty("images").GetArrayLength(), 1, 4);
+            Assert.True(Guid.TryParse(product.GetProperty("id").GetString(), out _));
+            Assert.Equal(TimeSpan.Zero, product.GetProperty("createdAt").GetDateTimeOffset().Offset);
+        }
     }
 
     [Fact]

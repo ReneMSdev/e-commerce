@@ -22,7 +22,7 @@ services:
   api:
     build: ./backend-dotnet
     environment:
-      ConnectionStrings__Default: "Host=db;Port=5432;Database=quickcart;Username=quickcart;Password=quickcart_dev"
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=quickcart;Username=quickcart;Password=quickcart_dev;GSS Encryption Mode=Disable"
       Database__MigrateOnStartup: "true"
       Cors__AllowedOrigins__0: "http://localhost:3000"
     ports:

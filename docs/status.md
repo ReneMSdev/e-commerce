@@ -1,6 +1,6 @@
 # Status
 
-_Last verified: 2026-11-30 at c9c0293 + uncommitted Phase 0 changes_
+_Last verified: 2026-11-30 at 14e7e5b (verifier: all Phase 0 claims confirmed)_
 
 Phase 0 (project setup) is done: the Next.js app lives in `frontend/`, lint
 and build pass, and template leftovers are gone. There is no backend yet. Next
@@ -19,9 +19,9 @@ hardcoded to `true`.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (uncommitted, 2026-11-30) |
-| Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (uncommitted, 2026-11-30) |
-| Runs | passing | `next start` + curl: all 10 routes return 200 (uncommitted, 2026-11-30) |
+| Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (14e7e5b, 2026-11-30) |
+| Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (14e7e5b, 2026-11-30) |
+| Runs | passing | `next start` + curl: all 10 routes return 200 (14e7e5b, 2026-11-30) |
 | Tests | none | No test setup exists yet |
 
 **Known issues:**

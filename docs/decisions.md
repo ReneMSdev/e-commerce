@@ -1,0 +1,62 @@
+# Decisions
+
+Append-only log of choices made and why. Newest at the bottom. Don't edit old
+entries: if a decision is reversed, add a new entry that references the old one.
+
+<!-- Entry format:
+
+## YYYY-MM-DD: Short title
+
+**Decision:** what was chosen
+**Alternatives:** what else was considered
+**Why:** the reason, including constraints at the time
+
+-->
+
+## 2026-11-30: Keep the Next.js app as a frontend for a separate backend
+
+**Decision:** Use the existing Next.js app purely as a client of a separate REST API. Drop the template's planned MongoDB and Inngest.
+**Alternatives:** Build the backend inside Next.js (API routes, as the original template intended).
+**Why:** The goal is to practice and show backend skills in .NET (and later Java). The frontend has no backend code, so nothing needs removing.
+
+## 2026-11-30: .NET backend first, Java later
+
+**Decision:** Build an ASP.NET Core Web API first; a Spring Boot version may follow, implementing the same API.
+**Alternatives:** Java first; only one backend.
+**Why:** The user sees .NET in Austin-area government job postings. A rough job-board check suggested Java has more listings overall, so a Java version stays on the list.
+
+## 2026-11-30: Shared OpenAPI spec as the contract
+
+**Decision:** Define the API in `api-spec/openapi.yaml` before writing a backend; every backend must match it.
+**Alternatives:** Let the first backend's code define the API.
+**Why:** Lets the frontend switch backends by changing one URL, gives agents a concrete target, and makes the Java port a translation.
+
+## 2026-11-30: Backend structure
+
+**Decision:** Single Web API project with controllers → services → EF Core, plus a test project.
+**Alternatives:** Minimal APIs; a multi-project "clean architecture" solution.
+**Why:** The layered controller style is what government and enterprise .NET teams use, without being over-engineered for a demo app.
+
+## 2026-11-30: PostgreSQL
+
+**Decision:** PostgreSQL via EF Core, using plain Postgres features only; Docker Postgres for local development.
+**Alternatives:** SQL Server (common in government .NET shops); MongoDB (template's original plan).
+**Why:** Free and easy to run on a Mac and to host; works with both EF Core and Spring Data. Staying on plain Postgres keeps a later move (to Supabase or Neon) or a switch to SQL Server cheap.
+
+## 2026-11-30: Clerk for authentication
+
+**Decision:** Clerk handles sign-in on the frontend. The backend validates Clerk JWTs with the standard JwtBearer middleware and Clerk's public keys, creates a local user on first request, and reads the seller role from Clerk public metadata.
+**Alternatives:** ASP.NET Identity or Spring Security issuing their own tokens.
+**Why:** Free tier covers a demo, avoids building sign-in screens, and the backend needs no Clerk SDK, so the Java version can do the same.
+
+## 2026-11-30: Host everything on Azure
+
+**Decision:** API on Azure Container Apps, Azure Database for PostgreSQL, frontend on Azure Static Web Apps (or App Service), deploys via GitHub Actions. Everything in one resource group with a budget alert.
+**Alternatives:** Vercel + Google Cloud Run + Neon (about $0, no Azure); a single VPS.
+**Why:** Azure is on the user's resume target for .NET roles. This is a portfolio project, not a real product: starting on the free trial and 12-month offers is acceptable. The Postgres server is the only real cost after the free year; if it becomes a problem, move the database to Supabase or mock it.
+
+## 2026-11-30: Payments out of scope
+
+**Decision:** Orders are placed without payment (cash on delivery), as the frontend already assumes.
+**Alternatives:** Stripe integration.
+**Why:** Keeps scope on the backend skills that matter for the job search.

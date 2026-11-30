@@ -1,11 +1,12 @@
 # Status
 
-_Last verified: 2026-11-30 at 85805a1 + uncommitted verifier fixes_
+_Last verified: 2026-11-30 at d6db1d9 + uncommitted Phase 3 changes_
 
-Phases 0–2 are done: the frontend in `frontend/` now gets all its data from
-the API defined in `api-spec/openapi.yaml`, tested end to end against the mock
-server. There is no real backend yet. Next up: Phase 3, the .NET backend (see
-`docs/todo.md`).
+Phases 0–3 are done: the frontend in `frontend/` talks to the API defined in
+`api-spec/openapi.yaml`, and the .NET backend in `backend-dotnet/` now serves
+the product catalog from Postgres. The other endpoints (account, cart,
+addresses, orders, seller) still exist only in the mock. Next up: Phase 4,
+Clerk auth (see `docs/todo.md`).
 
 ## Frontend
 
@@ -54,6 +55,24 @@ return 403, so the non-seller path can't be tested against it.
 
 ## Backend (.NET)
 
-**State:** not started (`backend-dotnet/` holds a placeholder README). Planned:
-ASP.NET Core Web API + PostgreSQL + Clerk auth, hosted on Azure (see
-`docs/decisions.md`).
+**State:** ASP.NET Core Web API on .NET 10 with EF Core 10 + Npgsql and
+PostgreSQL 17, in `backend-dotnet/` (controllers → services → EF Core).
+Implemented: `GET /api/health`, `GET /api/products` (newest first, optional
+`category` filter; unknown categories are 400), `GET /api/products/{id}`
+(malformed id 400, unknown 404), problem-details errors, CORS for
+http://localhost:3000. One migration (`InitialCreate`) creates `products` and
+seeds the 10 products from the old dummy data. Runs with `dotnet run` against
+`docker compose up -d db`, or fully in containers with `docker compose up`.
+
+| Check | Result | Evidence |
+|---|---|---|
+| Build | passing | `dotnet build`: Build succeeded, warnings as errors (uncommitted, 2026-11-30) |
+| Tests | passing | `dotnet test`: 11 passed, 0 failed, against Postgres 17 via Testcontainers; breaking the sort order or adding a `:guid` route constraint makes 2 fail (uncommitted, 2026-11-30) |
+| Contract | passing | Prism proxy (`prism proxy openapi.yaml http://localhost:5000 --errors`): no response violations for health, list, filtered list, and get-by-id (uncommitted, 2026-11-30) |
+| Container | passing | `docker compose up`: API image (352MB, non-root uid 1654) migrates and serves 10 products from Postgres (uncommitted, 2026-11-30) |
+| Frontend on real API | passing | Playwright against a frontend build with `NEXT_PUBLIC_API_URL=http://localhost:5000` on port 3000: 7/7 checks (home and all-products show the 10 seeded products, product page by id, unknown id message, no calls to the mock, no page errors) (uncommitted, 2026-11-30) |
+
+**Known issues:**
+- Only the product and health endpoints exist; `/api/me`, cart, addresses, orders and seller endpoints return 404 until Phases 4–6, so against the real API the frontend browses as a guest and the cart doesn't work.
+- The container image was verified here with a sandbox-only copy of the Dockerfile that trusts this cloud environment's HTTPS proxy (needed for `dotnet restore` inside `docker build`); the committed Dockerfile is unchanged by that and not yet built anywhere else.
+- On a brand-new database, EF Core logs one "Failed executing DbCommand" while it checks for the migrations table before creating it; harmless.

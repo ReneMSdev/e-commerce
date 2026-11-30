@@ -1,0 +1,46 @@
+using System.Text.Json.Serialization;
+using Microsoft.EntityFrameworkCore;
+using QuickCart.Api.Data;
+using QuickCart.Api.Services;
+
+var builder = WebApplication.CreateBuilder(args);
+
+builder.Services
+    .AddControllers()
+    .AddJsonOptions(options =>
+        // Enums as their names ("Earphone"), as the spec defines them.
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+
+// Errors as RFC 9457 problem details (application/problem+json).
+builder.Services.AddProblemDetails();
+
+var connectionString = builder.Configuration.GetConnectionString("Default")
+    ?? throw new InvalidOperationException("Connection string 'ConnectionStrings:Default' is not set.");
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseNpgsql(connectionString).UseSnakeCaseNamingConvention());
+
+builder.Services.AddScoped<IProductService, ProductService>();
+
+var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+builder.Services.AddCors(options =>
+    options.AddDefaultPolicy(policy => policy.WithOrigins(allowedOrigins).AllowAnyHeader().AllowAnyMethod()));
+
+var app = builder.Build();
+
+app.UseExceptionHandler();
+app.UseStatusCodePages();
+app.UseCors();
+app.MapControllers();
+
+// Local development and containers apply migrations at startup; deployed
+// environments run them as a separate step.
+if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+{
+    using var scope = app.Services.CreateScope();
+    scope.ServiceProvider.GetRequiredService<AppDbContext>().Database.Migrate();
+}
+
+app.Run();
+
+/// <summary>Exposed for WebApplicationFactory in the test project.</summary>
+public partial class Program;

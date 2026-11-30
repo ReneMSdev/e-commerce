@@ -1,0 +1,35 @@
+# Local development: Postgres plus the .NET API.
+#   docker compose up -d db     -> just the database (then `dotnet run` the API)
+#   docker compose up -d        -> database and API (API on http://localhost:5000)
+# The credentials below are for this local database only.
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: quickcart
+      POSTGRES_USER: quickcart
+      POSTGRES_PASSWORD: quickcart_dev
+    ports:
+      - "5432:5432"
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U quickcart -d quickcart"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
+  api:
+    build: ./backend-dotnet
+    environment:
+      ConnectionStrings__Default: "Host=db;Port=5432;Database=quickcart;Username=quickcart;Password=quickcart_dev"
+      Database__MigrateOnStartup: "true"
+      Cors__AllowedOrigins__0: "http://localhost:3000"
+    ports:
+      - "5000:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:

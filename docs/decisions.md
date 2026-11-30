@@ -127,3 +127,21 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Optimistic updates with rollback; debouncing clicks.
 **Why:** The independent verifier showed quick clicks sending stale quantities (3, 4, 4 instead of 3, 4, 5) and an early click overwriting a not-yet-loaded cart. A queue fixes both with little code, and the cart is small, so waiting for each request is acceptable. Cents avoid `Math.floor(x * 100)` turning 19.99 into 19.98.
 
+## 2026-11-30: .NET 10 LTS, EF Core 10, Postgres 17
+
+**Decision:** Target .NET 10 (LTS) with EF Core 10 and Npgsql 10.0.x, PostgreSQL 17, xUnit with Testcontainers. Versions pinned exactly.
+**Alternatives:** .NET 11 with Npgsql 11 (the newest NuGet release targets it); SQLite or an in-memory provider for tests.
+**Why:** LTS has three years of support and is what government and enterprise shops adopt. Tests against real Postgres catch provider-specific behavior (arrays, numeric precision, time zones) that SQLite or in-memory would hide.
+
+## 2026-11-30: Seed data in the initial migration
+
+**Decision:** The 10 products from the old frontend dummy data are seeded with EF Core `HasData` in the `InitialCreate` migration, with fixed IDs (the first two match the spec examples). "Garmin Venu 2" is recategorized from Earphone to Watch.
+**Alternatives:** A startup seeder; a SQL script.
+**Why:** Every database built from migrations has the same catalog, including test databases, so tests can assert on known products. Fixed IDs keep links stable across rebuilds.
+
+## 2026-11-30: Analyzer rules for generated code and tests
+
+**Decision:** `.editorconfig` marks `**/Migrations/*.cs` as generated code and turns off CA1707 (no underscores in member names) under `tests/`. Everything else stays at `latest-recommended` with warnings as errors.
+**Alternatives:** Lower the analysis level or drop warnings-as-errors.
+**Why:** Generated migrations trip CA1861, and `Method_condition_result` is the standard xUnit naming style; both are false positives. The Dockerfile copies `.editorconfig`, so container builds apply the same rules.
+

@@ -1,15 +1,16 @@
 # QuickCart
 
 E-commerce storefront and seller dashboard for electronics. A portfolio project:
-the Next.js frontend is a prototype running on dummy data, and a separate
-ASP.NET Core backend (Postgres, Clerk auth, hosted on Azure) is planned, with a
-Java (Spring Boot) version of the same API later.
+a Next.js frontend talking to an ASP.NET Core backend (Postgres; Clerk auth and
+Azure hosting planned) through a shared OpenAPI contract, with a Java (Spring
+Boot) version of the same API later.
 
 ## Layout
 
 - `frontend/`: Next.js app (own `CLAUDE.md` with commands)
 - `api-spec/`: OpenAPI contract (`openapi.yaml`) shared by all backends, with lint and mock-server tooling
-- `backend-dotnet/`: ASP.NET Core Web API (Phase 3; not started)
+- `backend-dotnet/`: ASP.NET Core Web API (own `CLAUDE.md` with commands)
+- `docker-compose.yml`: local Postgres and the API container
 - `docs/`: project state files (see below)
 
 ## Commands
@@ -23,7 +24,11 @@ Java (Spring Boot) version of the same API later.
 | API spec | Install | `cd api-spec && npm ci` |
 | API spec | Lint / validate | `cd api-spec && npm run lint` |
 | API spec | Mock server | `cd api-spec && npm run mock` (http://localhost:4010) |
-| All | Test | none yet |
+| Backend | Database | `docker compose up -d db` (needs Docker; in cloud sessions start it first with `sudo dockerd > /tmp/dockerd.log 2>&1 &`) |
+| Backend | Run | `cd backend-dotnet && dotnet run --project src/QuickCart.Api` (http://localhost:5000) |
+| Backend | Build | `cd backend-dotnet && dotnet build` |
+| Backend | Test | `cd backend-dotnet && dotnet test` (needs Docker) |
+| All | Full stack in containers | `docker compose up -d --build` |
 
 ## Project rules
 

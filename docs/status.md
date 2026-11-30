@@ -1,6 +1,6 @@
 # Status
 
-_Last verified: 2026-11-30 at a6d76a0 + uncommitted Phase 4 pre-wiring_
+_Last verified: 2026-11-30 at 3624135 + uncommitted review follow-ups_
 
 Phases 0–3 are done and Phase 4 (auth) is pre-wired: the .NET API validates
 bearer tokens (Clerk once configured, local development tokens until then) and
@@ -27,18 +27,18 @@ orders; the seller area shows only for sellers.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (uncommitted, 2026-11-30) |
-| Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (uncommitted, 2026-11-30) |
-| Against mock API | passing | Playwright scripts (not in the repo) against a production build + Prism: 24/24 flow checks across every page (browse, add to cart, quantity, remove, place order, add address, my orders, seller list/orders/add product), 0 console errors; 19/19 regression checks for the verifier's findings (quantity box, quick clicks, add before cart loads, product page by id and bad id, Buy now on failure, non-JSON errors, unavailable products, cent-accurate totals) (uncommitted, 2026-11-30) |
-| Dev sign-in against .NET API | passing | Playwright, frontend with `NEXT_PUBLIC_DEV_AUTH=true` + `dotnet run` API + Postgres: 18/18 (signed-out guards on cart, orders, seller area; sign in as customer and seller; `/api/me` with bearer token; session survives reload; sign out) (uncommitted, 2026-11-30) |
-| Mock mode after auth changes | passing | Earlier suites rebuilt against Prism: 24/24 flows, 19/19 regressions (uncommitted, 2026-11-30) |
-| Clerk mode | unverified | Built with a fake publishable key: store renders, no page errors, Clerk's script requested from the key's domain (blocked in this sandbox). Real Clerk sign-in needs keys (uncommitted, 2026-11-30) |
+| Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (3624135, 2026-11-30) |
+| Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (3624135, 2026-11-30) |
+| Against mock API | passing | Playwright scripts (not in the repo) against a production build + Prism: 24/24 flow checks across every page (browse, add to cart, quantity, remove, place order, add address, my orders, seller list/orders/add product), 0 console errors; 19/19 regression checks for the verifier's findings (quantity box, quick clicks, add before cart loads, product page by id and bad id, Buy now on failure, non-JSON errors, unavailable products, cent-accurate totals) (3624135, 2026-11-30) |
+| Dev sign-in against .NET API | passing | Playwright, frontend with `NEXT_PUBLIC_DEV_AUTH=true` + `dotnet run` API + Postgres: 18/18 (signed-out guards on cart, orders, seller area; sign in as customer and seller; `/api/me` with bearer token; session survives reload; sign out) (3624135, 2026-11-30) |
+| Mock mode after auth changes | passing | Earlier suites rebuilt against Prism: 24/24 flows, 19/19 regressions (3624135, 2026-11-30) |
+| Auth review | passing | Independent security review of 3624135: hostile tokens (alg:none, wrong key, future nbf, no exp/sub/email) all 401; production guards hold; 30 concurrent first calls → one user. Its two UI bugs (stale `/api/me` after a user switch; silent rejected session) are fixed, each with a browser regression test that fails without the fix (uncommitted, 2026-11-30) |
+| Clerk mode | unverified | Built with a fake publishable key: store renders, no page errors, Clerk's script requested from the key's domain (blocked in this sandbox). Real Clerk sign-in needs keys (3624135, 2026-11-30) |
 | Independent review | passing | Verifier's own Playwright run: 30/30 against the mock; pages survive the API being down (85805a1, 2026-11-30). Its 3 must-fix bugs are fixed and covered by the regression checks above |
 | Tests | none | No test suite in the repo yet |
 
 **Known issues:**
 - Real Cloudinary uploads are unverified: testing used `NEXT_PUBLIC_FAKE_UPLOADS=true`, since the mock's signature isn't valid at Cloudinary (Phase 6).
-- Signed-out visitors can't use the cart once a real backend requires sign-in; the decision is open (`docs/todo.md`, Phase 4).
 - Order pages have no empty-state message.
 - `next lint` is deprecated in Next 15.5 and removed in Next 16; it still works, and migrating to the ESLint CLI is in `docs/todo.md` (Later).
 - Page title still reads "QuickCart - GreatStack" (from the original template).
@@ -54,8 +54,8 @@ port 4010, returning the spec's examples.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Lint / validate | passing | `npm run lint` in `api-spec/`: "Your API description is valid", 0 warnings, 1 intentional ignore; a copy with a broken example fails with exit 1 (uncommitted, 2026-11-30) |
-| Mock server | passing | `npm run mock` + curl: all 14 operations return 200/201 with example data; 401 without token; 400 on invalid bodies and malformed IDs; prices like 19.99 and 4199.99 accepted (uncommitted, 2026-11-30) |
+| Lint / validate | passing | `npm run lint` in `api-spec/`: "Your API description is valid", 0 warnings, 1 intentional ignore; a copy with a broken example fails with exit 1 (3624135, 2026-11-30) |
+| Mock server | passing | `npm run mock` + curl: all 14 operations return 200/201 with example data; 401 without token; 400 on invalid bodies and malformed IDs; prices like 19.99 and 4199.99 accepted (3624135, 2026-11-30) |
 
 **Known issues:** the mock is static (writes don't change later reads) and can't
 return 403, so the non-seller path can't be tested against it.
@@ -78,13 +78,13 @@ old dummy data) and `AddUsers` (users, unique on the token subject). Runs with `
 
 | Check | Result | Evidence |
 |---|---|---|
-| Build | passing | `dotnet build`: Build succeeded, warnings as errors (uncommitted, 2026-11-30) |
-| Tests | passing | `dotnet test`: 32 passed, 0 failed, against Postgres 17 via Testcontainers (uncommitted, 2026-11-30). Auth mutations caught: removing `[Authorize]` (5 fail), removing the email-claim check (1 fails). Earlier: sort order, `:guid` constraint, numeric category, string enums, open CORS |
+| Build | passing | `dotnet build`: Build succeeded, warnings as errors (3624135, 2026-11-30) |
+| Tests | passing | `dotnet test`: 36 passed, 0 failed, against Postgres 17 via Testcontainers (uncommitted review follow-ups, 2026-11-30). Auth mutations caught: removing `[Authorize]` (5 fail), removing the email-claim check (1 fails). Earlier: sort order, `:guid` constraint, numeric category, string enums, open CORS |
 | Independent review | passing | Verifier confirmed all Phase 3 claims at cd6c7d0, no must-fix issues; its follow-ups (strict `category`, teardown order, log noise) are in this change |
-| Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (uncommitted, 2026-11-30) |
-| Contract | passing | Prism proxy (`prism proxy openapi.yaml http://localhost:5000 --errors`): no response violations for health, list, filtered list, and get-by-id (uncommitted, 2026-11-30) |
-| Container | passing | `docker compose up`: API image (352MB, non-root uid 1654) migrates and serves 10 products from Postgres (uncommitted, 2026-11-30) |
-| Frontend on real API | passing | Playwright against a frontend build with `NEXT_PUBLIC_API_URL=http://localhost:5000` on port 3000: 7/7 checks (home and all-products show the 10 seeded products, product page by id, unknown id message, no calls to the mock, no page errors) (uncommitted, 2026-11-30) |
+| Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (3624135, 2026-11-30) |
+| Contract | passing | Prism proxy (`prism proxy openapi.yaml http://localhost:5000 --errors`): no response violations for health, list, filtered list, and get-by-id (3624135, 2026-11-30) |
+| Container | passing | `docker compose up`: API image (352MB, non-root uid 1654) migrates and serves 10 products from Postgres (3624135, 2026-11-30) |
+| Frontend on real API | passing | Playwright against a frontend build with `NEXT_PUBLIC_API_URL=http://localhost:5000` on port 3000: 7/7 checks (home and all-products show the 10 seeded products, product page by id, unknown id message, no calls to the mock, no page errors) (3624135, 2026-11-30) |
 
 **Known issues:**
 - Cart, addresses, orders and seller endpoints return 404 until Phases 5–6, so against the real API a signed-in user's cart shows an error when they add an item.

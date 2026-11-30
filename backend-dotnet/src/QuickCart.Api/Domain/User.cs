@@ -19,3 +19,12 @@ public class User
 
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+/// <summary>Column sizes. A token's sub and email must fit (else 401); name and image are trimmed to fit.</summary>
+public static class UserLimits
+{
+    public const int ExternalId = 200;
+    public const int Name = 200;
+    public const int Email = 320;
+    public const int ImageUrl = 2000;
+}

@@ -14,7 +14,7 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 | Build | `dotnet build` |
 | Test | `dotnet test` (needs Docker: tests start their own Postgres via Testcontainers; Docker Desktop and OrbStack work as is, Colima needs `DOCKER_HOST` and `TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE` set) |
 | Add a migration | `dotnet tool restore && dotnet ef migrations add <Name> --project src/QuickCart.Api --output-dir Data/Migrations` |
-| Whole stack in containers | `docker compose up -d --build` (repo root) → API on http://localhost:5000 |
+| Whole stack in containers | `docker compose up -d --build` (repo root) → API on http://localhost:5000 (Development environment with dev sign-in; ports bound to localhost only) |
 
 ## Structure (`src/QuickCart.Api/`)
 

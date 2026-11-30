@@ -10,7 +10,7 @@ services:
       POSTGRES_USER: quickcart
       POSTGRES_PASSWORD: quickcart_dev
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -30,7 +30,8 @@ services:
       Auth__DevSigningKey: "local-dev-only-compose-signing-key-not-a-secret-0123456789"
       Cors__AllowedOrigins__0: "http://localhost:3000"
     ports:
-      - "5000:8080"
+      # Localhost only: in Development the API issues dev sign-in tokens to anyone who can reach it.
+      - "127.0.0.1:5000:8080"
     depends_on:
       db:
         condition: service_healthy

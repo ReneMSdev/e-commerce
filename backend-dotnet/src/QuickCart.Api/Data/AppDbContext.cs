@@ -26,11 +26,11 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
         modelBuilder.Entity<User>(user =>
         {
-            user.Property(u => u.ExternalId).HasMaxLength(200);
+            user.Property(u => u.ExternalId).HasMaxLength(UserLimits.ExternalId);
             user.HasIndex(u => u.ExternalId).IsUnique();
-            user.Property(u => u.Name).HasMaxLength(200);
-            user.Property(u => u.Email).HasMaxLength(320);
-            user.Property(u => u.ImageUrl).HasMaxLength(2000);
+            user.Property(u => u.Name).HasMaxLength(UserLimits.Name);
+            user.Property(u => u.Email).HasMaxLength(UserLimits.Email);
+            user.Property(u => u.ImageUrl).HasMaxLength(UserLimits.ImageUrl);
         });
     }
 }

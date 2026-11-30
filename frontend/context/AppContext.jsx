@@ -29,6 +29,9 @@ export const AppContextProvider = (props) => {
     // clicks can't send stale quantities or finish out of order.
     const cartRef = useRef({})
     const cartQueue = useRef(Promise.resolve())
+    // The current session, so responses that arrive after a sign-in/out are ignored.
+    const sessionRef = useRef(auth.sessionKey)
+    sessionRef.current = auth.sessionKey
 
     const fetchProductData = async () => {
         try {
@@ -39,6 +42,7 @@ export const AppContextProvider = (props) => {
     }
 
     const fetchUserData = async () => {
+        const session = auth.sessionKey
         if (!auth.isSignedIn) {
             setUserData(null)
             setIsSeller(false)
@@ -47,15 +51,23 @@ export const AppContextProvider = (props) => {
         }
         try {
             const me = await api.getMe()
+            if (sessionRef.current !== session) return
             setUserData(me)
             setIsSeller(me.isSeller)
         } catch (error) {
-            // Token rejected or API down: treat as not signed in to the API.
+            if (sessionRef.current !== session) return
             setUserData(null)
             setIsSeller(false)
-            if (error.status !== 401) toast.error(`Couldn't load your account: ${error.message}`)
+            if (error.status === 401 && auth.mode === "dev") {
+                toast("Your sign-in expired. Please sign in again.")
+                auth.signOut()
+            } else if (error.status === 401) {
+                toast.error("The API didn't accept your sign-in. If Clerk was just set up, check the session token claims (docs/clerk-setup.md).")
+            } else {
+                toast.error(`Couldn't load your account: ${error.message}`)
+            }
         } finally {
-            setUserLoaded(true)
+            if (sessionRef.current === session) setUserLoaded(true)
         }
     }
 
@@ -70,14 +82,18 @@ export const AppContextProvider = (props) => {
         return run
     }
 
-    const fetchCart = () => enqueueCart(async () => {
-        try {
-            const cart = await api.getCart()
-            applyCart(Object.fromEntries(cart.items.map((item) => [item.productId, item.quantity])))
-        } catch {
-            applyCart({})
-        }
-    })
+    const fetchCart = () => {
+        const session = auth.sessionKey
+        return enqueueCart(async () => {
+            try {
+                const cart = await api.getCart()
+                if (sessionRef.current !== session) return
+                applyCart(Object.fromEntries(cart.items.map((item) => [item.productId, item.quantity])))
+            } catch {
+                if (sessionRef.current === session) applyCart({})
+            }
+        })
+    }
 
     // Sets an item's quantity (computed from the latest cart when the request
     // runs). Resolves to true if the API accepted it. The API sets, not adds,

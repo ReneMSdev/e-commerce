@@ -1,5 +1,7 @@
+using System.Text;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.IdentityModel.Tokens;
+using QuickCart.Api.Domain;
 
 namespace QuickCart.Api.Auth;
 
@@ -23,6 +25,17 @@ public static class AuthSetup
         if (settings.UsesDevTokens && !builder.Environment.IsDevelopment() && !builder.Environment.IsEnvironment("Testing"))
         {
             throw new InvalidOperationException("Development tokens (Auth:DevSigningKey) are only allowed in Development and Testing.");
+        }
+
+        if (settings.UsesDevTokens && Encoding.UTF8.GetByteCount(settings.DevSigningKey!) < 32)
+        {
+            throw new InvalidOperationException("Auth:DevSigningKey must be at least 32 bytes (HMAC-SHA256).");
+        }
+
+        if (settings.UsesClerk && settings.AuthorizedParties.Length == 0 && !builder.Environment.IsDevelopment())
+        {
+            // Without an azp check, a token Clerk issued for another app on the same instance would be accepted.
+            throw new InvalidOperationException("Set Auth:AuthorizedParties (the frontend origins) when using Clerk outside Development.");
         }
 
         builder.Services
@@ -68,10 +81,15 @@ public static class AuthSetup
                         }
 
                         // The API needs these to create the local user (see docs for the Clerk session token template).
-                        if (string.IsNullOrWhiteSpace(principal.FindFirst(TokenClaims.Subject)?.Value)
-                            || string.IsNullOrWhiteSpace(principal.FindFirst(TokenClaims.Email)?.Value))
+                        var subject = principal.FindFirst(TokenClaims.Subject)?.Value;
+                        var email = principal.FindFirst(TokenClaims.Email)?.Value;
+                        if (string.IsNullOrWhiteSpace(subject) || string.IsNullOrWhiteSpace(email))
                         {
                             context.Fail("Token is missing the sub or email claim.");
+                        }
+                        else if (subject.Length > UserLimits.ExternalId || email.Length > UserLimits.Email)
+                        {
+                            context.Fail("Token sub or email claim is too long.");
                         }
 
                         return Task.CompletedTask;

@@ -39,7 +39,7 @@ In **Users**, open the user and set **Public metadata** to:
 { "role": "seller" }
 ```
 
-They see the Seller Dashboard after their next sign-in (or token refresh).
+They see the Seller Dashboard after they sign out and back in.
 
 ## 4. Configure the apps
 
@@ -61,8 +61,13 @@ Auth__AuthorizedParties__0=http://localhost:3000
 ```
 
 With `Auth__Authority` set, development tokens are turned off and the
-`/api/dev/token` endpoint returns 404. In Azure, put these in the Container
-App's settings (Phase 7).
+`/api/dev/token` endpoint returns 404. Outside Development the API refuses to
+start without `Auth__AuthorizedParties` (the frontend origins), so a token
+Clerk issued for another app isn't accepted. In Azure, put these in the
+Container App's settings (Phase 7), with the deployed frontend's origin.
+
+If the API rejects the Clerk session (usually because step 2 was skipped and
+the token has no email), the app shows "The API didn't accept your sign-in".
 
 ## 5. Check it
 

@@ -23,8 +23,10 @@ public class UserService(AppDbContext db, TimeProvider clock) : IUserService
     {
         var externalId = principal.FindFirstValue(TokenClaims.Subject)!;
         var email = principal.FindFirstValue(TokenClaims.Email)!;
+        // sub and email lengths are validated with the token; name and image are trimmed to fit.
         var name = principal.FindFirstValue(TokenClaims.Name) is { Length: > 0 } n ? n : email;
-        var imageUrl = principal.FindFirstValue(TokenClaims.Picture) is { Length: > 0 } p ? p : null;
+        if (name.Length > UserLimits.Name) name = name[..UserLimits.Name];
+        var imageUrl = principal.FindFirstValue(TokenClaims.Picture) is { Length: > 0 and <= UserLimits.ImageUrl } p ? p : null;
 
         var user = await db.Users.FirstOrDefaultAsync(u => u.ExternalId == externalId, cancellationToken);
         if (user is null)

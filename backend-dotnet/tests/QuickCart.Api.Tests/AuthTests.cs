@@ -97,6 +97,26 @@ public class AuthTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Me_trims_an_overlong_name_and_drops_an_overlong_image()
+    {
+        var token = factory.Tokens.Issue(NewSubject(), new string('n', 500), "long@example.com", picture: "https://img.example/" + new string('x', 3000));
+
+        var response = await factory.CreateClient(token).GetAsync("/api/me");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        var me = await ReadJson(response);
+        Assert.Equal(200, me.GetProperty("name").GetString()!.Length);
+        Assert.Equal(JsonValueKind.Null, me.GetProperty("imageUrl").ValueKind);
+    }
+
+    [Fact]
+    public async Task Me_with_overlong_sub_is_401_not_500()
+    {
+        var token = factory.Tokens.Issue("user_" + new string('s', 300), "Long Sub", "sub@example.com");
+        await AssertUnauthorizedProblem(await factory.CreateClient(token).GetAsync("/api/me"));
+    }
+
+    [Fact]
     public async Task Me_reports_seller_role_from_the_token()
     {
         var token = factory.Tokens.Issue(NewSubject(), "Sam Seller", "sam@example.com", TokenClaims.SellerRole);
@@ -201,5 +221,33 @@ public class AuthStartupGuardTests
 
         var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
         Assert.Contains("only allowed in Development", error.Message, StringComparison.Ordinal);
+    }
+
+    private sealed class SettingsFactory(string environment, params (string Key, string Value)[] settings) : WebApplicationFactory<Program>
+    {
+        protected override void ConfigureWebHost(IWebHostBuilder builder)
+        {
+            builder.UseEnvironment(environment);
+            builder.UseSetting("ConnectionStrings:Default", "Host=unused");
+            foreach (var (key, value) in settings) builder.UseSetting(key, value);
+        }
+    }
+
+    [Fact]
+    public void Startup_fails_with_a_short_dev_signing_key()
+    {
+        using var factory = new SettingsFactory("Testing", ("Auth:DevSigningKey", "too-short"));
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains("at least 32 bytes", error.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Startup_fails_with_clerk_but_no_authorized_parties_outside_development()
+    {
+        using var factory = new SettingsFactory("Production", ("Auth:Authority", "https://example.clerk.accounts.dev"));
+
+        var error = Assert.Throws<InvalidOperationException>(() => factory.CreateClient());
+        Assert.Contains("AuthorizedParties", error.Message, StringComparison.Ordinal);
     }
 }

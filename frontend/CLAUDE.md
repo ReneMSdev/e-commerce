@@ -16,10 +16,13 @@ Imports use the `@/` alias for this folder (`jsconfig.json`).
 
 - `app/`: pages; `app/seller/` is the seller dashboard with its own layout
 - `components/`: shared UI; `components/seller/` for the dashboard
-- `context/AppContext.jsx`: global state (products, user, cart, `isSeller`)
-- `assets/`: images, icons, and dummy data (`assets.js`)
+- `context/AppContext.jsx`: global state (products, user, cart, `isSeller`), loaded from the API
+- `lib/api.js`: the API client, one function per operation in `api-spec/openapi.yaml`
+- `lib/uploads.js`: direct browser-to-Cloudinary image upload; `lib/format.js`: display labels
+- `assets/`: images and icons. `assets.js` still exports the old dummy data, kept only as seed material for the backend; nothing imports it.
 
 ## Conventions
 
-- Data currently comes from dummy data in `assets/assets.js`. In Phase 2, all API calls go through one client module (`lib/api.js`) that reads the base URL from an env var; pages and components don't call `fetch` directly.
-- Env vars: `NEXT_PUBLIC_*` values are exposed to the browser, so never put secrets in them.
+- All API calls go through `lib/api.js`; pages and components don't call `fetch` directly. Errors surface as `ApiError` (with the problem details) and are shown with `react-hot-toast`.
+- Env vars (see `.env.example`): `NEXT_PUBLIC_API_URL` (defaults to the mock, http://localhost:4010); `NEXT_PUBLIC_DEV_TOKEN` and `NEXT_PUBLIC_FAKE_UPLOADS` are for mock testing only and go away with Clerk (Phase 4) and real uploads (Phase 6). `NEXT_PUBLIC_*` values are built into the browser bundle, so never put secrets in them, and rebuild after changing them.
+- To run against the mock: start `npm run mock` in `api-spec/`, then set `NEXT_PUBLIC_DEV_TOKEN=dev` and `NEXT_PUBLIC_FAKE_UPLOADS=true` in `.env` and run `npm run dev`.

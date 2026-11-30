@@ -1,31 +1,35 @@
 # Status
 
-_Last verified: 2026-11-30 at 90a307d + uncommitted verifier fixes_
+_Last verified: 2026-11-30 at 42beb88 + uncommitted Phase 2 changes_
 
-Phases 0 (project setup) and 1 (API contract) are done: the Next.js app lives
-in `frontend/`, and `api-spec/openapi.yaml` defines the API with a working mock
-server. There is no backend yet. Next up: Phase 2, connecting the frontend to
-the API (see `docs/todo.md`).
+Phases 0–2 are done: the frontend in `frontend/` now gets all its data from
+the API defined in `api-spec/openapi.yaml`, tested end to end against the mock
+server. There is no real backend yet. Next up: Phase 3, the .NET backend (see
+`docs/todo.md`).
 
 ## Frontend
 
 **State:** Next.js 15.5 (App Router), React 19, Tailwind 3, in `frontend/`.
 Customer pages (home, all products, product detail, cart, add address, order
 placed, my orders) and a seller dashboard (add product, product list, orders).
-All data comes from `assets/assets.js` dummy data, loaded in
-`context/AppContext.jsx`, `app/my-orders/page.jsx`, `app/seller/orders/page.jsx`,
-`app/seller/product-list/page.jsx` and `components/OrderSummary.jsx`. The cart
-is in React state only, and forms don't submit anywhere. `isSeller` is
-hardcoded to `true`.
+All data comes from the API through `lib/api.js`: products, the signed-in user
+(`isSeller` from `/api/me`), the server-side cart, addresses, orders, and seller
+products and orders. The add-address, place-order and add-product forms submit
+to the API; product images upload directly to Cloudinary. No file imports the
+dummy data any more. Until Clerk (Phase 4), protected calls send a placeholder
+token from `NEXT_PUBLIC_DEV_TOKEN`.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (14e7e5b, 2026-11-30) |
-| Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (14e7e5b, 2026-11-30) |
-| Runs | passing | `next start` + curl: all 10 routes return 200 (14e7e5b, 2026-11-30) |
-| Tests | none | No test setup exists yet |
+| Build | passing | `npm run build` in `frontend/`: compiled, 13/13 static pages (uncommitted, 2026-11-30) |
+| Lint | passing | `npm run lint` in `frontend/`: "No ESLint warnings or errors" (uncommitted, 2026-11-30) |
+| Against mock API | passing | Playwright script (not in the repo) against a production build + Prism: 24/24 checks across every page and flow (browse, add to cart, quantity, remove, place order, add address, my orders, seller list/orders/add product), 0 console errors, 0 failed requests (uncommitted, 2026-11-30) |
+| Tests | none | No test suite in the repo yet |
 
 **Known issues:**
+- Real Cloudinary uploads are unverified: testing used `NEXT_PUBLIC_FAKE_UPLOADS=true`, since the mock's signature isn't valid at Cloudinary (Phase 6).
+- Signed-out visitors can't use the cart once a real backend requires sign-in; the decision is open (`docs/todo.md`, Phase 4).
+- The product detail page reads from the product list rather than `GET /api/products/{id}`, and shows prices with a hardcoded `$`.
 - `next lint` is deprecated in Next 15.5 and removed in Next 16; it still works, and migrating to the ESLint CLI is in `docs/todo.md` (Later).
 - Page title still reads "QuickCart - GreatStack" (from the original template).
 - `README.md` (now `frontend/README.md`) is the create-next-app boilerplate; there's no root README.

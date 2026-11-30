@@ -2,6 +2,9 @@
 import React, { useState } from "react";
 import { assets } from "@/assets/assets";
 import Image from "next/image";
+import { api } from "@/lib/api";
+import { uploadImage } from "@/lib/uploads";
+import toast from "react-hot-toast";
 
 const AddProduct = () => {
 
@@ -11,10 +14,50 @@ const AddProduct = () => {
   const [category, setCategory] = useState('Earphone');
   const [price, setPrice] = useState('');
   const [offerPrice, setOfferPrice] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  const resetForm = () => {
+    setFiles([]);
+    setName('');
+    setDescription('');
+    setCategory('Earphone');
+    setPrice('');
+    setOfferPrice('');
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
 
+    const images = files.filter(Boolean);
+    if (images.length === 0) {
+      toast.error("Add at least one product image.");
+      return;
+    }
+    if (Number(offerPrice) > Number(price)) {
+      toast.error("Offer price can't be higher than the price.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      // Upload straight to Cloudinary, then save the product with the URLs.
+      const signature = await api.createUploadSignature();
+      const imageUrls = await Promise.all(images.map((file) => uploadImage(file, signature)));
+      await api.createProduct({
+        name: name.trim(),
+        description: description.trim(),
+        category,
+        price: Number(price),
+        offerPrice: Number(offerPrice),
+        images: imageUrls,
+      });
+      toast.success("Product added");
+      resetForm();
+    } catch (error) {
+      toast.error(`Couldn't add product: ${error.message}`);
+    } finally {
+      setSaving(false);
+    }
   };
 
   return (
@@ -30,7 +73,7 @@ const AddProduct = () => {
                   const updatedFiles = [...files];
                   updatedFiles[index] = e.target.files[0];
                   setFiles(updatedFiles);
-                }} type="file" id={`image${index}`} hidden />
+                }} type="file" accept="image/*" id={`image${index}`} hidden />
                 <Image
                   key={index}
                   className="max-w-24 cursor-pointer"
@@ -84,7 +127,7 @@ const AddProduct = () => {
               id="category"
               className="outline-none md:py-2.5 py-2 px-3 rounded border border-gray-500/40"
               onChange={(e) => setCategory(e.target.value)}
-              defaultValue={category}
+              value={category}
             >
               <option value="Earphone">Earphone</option>
               <option value="Headphone">Headphone</option>
@@ -106,6 +149,8 @@ const AddProduct = () => {
               className="outline-none md:py-2.5 py-2 px-3 rounded border border-gray-500/40"
               onChange={(e) => setPrice(e.target.value)}
               value={price}
+              min="0"
+              step="0.01"
               required
             />
           </div>
@@ -120,12 +165,14 @@ const AddProduct = () => {
               className="outline-none md:py-2.5 py-2 px-3 rounded border border-gray-500/40"
               onChange={(e) => setOfferPrice(e.target.value)}
               value={offerPrice}
+              min="0"
+              step="0.01"
               required
             />
           </div>
         </div>
-        <button type="submit" className="px-8 py-2.5 bg-orange-600 text-white font-medium rounded">
-          ADD
+        <button type="submit" disabled={saving} className="px-8 py-2.5 bg-orange-600 text-white font-medium rounded disabled:opacity-60">
+          {saving ? "ADDING..." : "ADD"}
         </button>
       </form>
       {/* <Footer /> */}

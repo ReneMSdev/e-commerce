@@ -1,17 +1,23 @@
-import { addressDummyData } from "@/assets/assets";
 import { useAppContext } from "@/context/AppContext";
+import { api } from "@/lib/api";
 import React, { useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 const OrderSummary = () => {
 
-  const { currency, router, getCartCount, getCartAmount } = useAppContext()
+  const { currency, router, getCartCount, getCartAmount, setCartItems } = useAppContext()
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
 
   const [userAddresses, setUserAddresses] = useState([]);
+  const [placing, setPlacing] = useState(false);
 
   const fetchUserAddresses = async () => {
-    setUserAddresses(addressDummyData);
+    try {
+      setUserAddresses(await api.listAddresses());
+    } catch (error) {
+      toast.error(`Couldn't load addresses: ${error.message}`);
+    }
   }
 
   const handleAddressSelect = (address) => {
@@ -19,8 +25,27 @@ const OrderSummary = () => {
     setIsDropdownOpen(false);
   };
 
+  // The API builds the order from the saved cart with its own prices; the
+  // totals shown here are for display only.
   const createOrder = async () => {
-
+    if (!selectedAddress) {
+      toast.error("Please select an address.");
+      return;
+    }
+    if (getCartCount() === 0) {
+      toast.error("Your cart is empty.");
+      return;
+    }
+    setPlacing(true);
+    try {
+      await api.placeOrder(selectedAddress.id);
+      setCartItems({}); // the API empties the cart when the order is placed
+      router.push("/order-placed");
+    } catch (error) {
+      toast.error(`Couldn't place order: ${error.message}`);
+    } finally {
+      setPlacing(false);
+    }
   }
 
   useEffect(() => {
@@ -57,9 +82,9 @@ const OrderSummary = () => {
 
             {isDropdownOpen && (
               <ul className="absolute w-full bg-white border shadow-md mt-1 z-10 py-1.5">
-                {userAddresses.map((address, index) => (
+                {userAddresses.map((address) => (
                   <li
-                    key={index}
+                    key={address.id}
                     className="px-4 py-2 hover:bg-gray-500/10 cursor-pointer"
                     onClick={() => handleAddressSelect(address)}
                   >
@@ -115,8 +140,8 @@ const OrderSummary = () => {
         </div>
       </div>
 
-      <button onClick={createOrder} className="w-full bg-orange-600 text-white py-3 mt-5 hover:bg-orange-700">
-        Place Order
+      <button onClick={createOrder} disabled={placing} className="w-full bg-orange-600 text-white py-3 mt-5 hover:bg-orange-700 disabled:opacity-60">
+        {placing ? "Placing order..." : "Place Order"}
       </button>
     </div>
   );

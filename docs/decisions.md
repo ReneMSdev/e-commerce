@@ -109,3 +109,15 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** 404 for malformed IDs (ASP.NET's behavior with a `{id:guid}` route constraint); keeping `multipleOf`.
 **Why:** The independent verifier found the mock rejecting valid prices such as 19.99 and 4199.99: `multipleOf` on decimals fails under floating-point maths in JSON Schema validators. Malformed IDs had no defined response (Prism answered 422); 400 is what both ASP.NET model binding and Spring type conversion produce by default.
 
+## 2026-11-30: Frontend applies cart quantities locally after a successful PUT
+
+**Decision:** The frontend loads the cart once from `GET /api/cart`. After `PUT /api/cart/items/{id}` succeeds, it applies the quantity it sent instead of re-reading the returned cart. On failure it shows an error and leaves the cart unchanged.
+**Alternatives:** Replace local state with the cart in each PUT response.
+**Why:** The PUT sets an exact quantity, so on success the result is known. It also keeps the UI correct against the static mock, whose PUT response never changes.
+
+## 2026-11-30: Mock-only switches for auth and uploads
+
+**Decision:** Two temporary env vars: `NEXT_PUBLIC_DEV_TOKEN` (sent as the bearer token until Clerk) and `NEXT_PUBLIC_FAKE_UPLOADS` (skip the Cloudinary upload and use a placeholder image URL). Both are removed in Phases 4 and 6.
+**Alternatives:** Hardcode a token; leave add-product untestable until Phase 6.
+**Why:** Lets every page be exercised against the mock now, while keeping the real code paths (token provider, direct Cloudinary upload) in place and the switches off by default.
+

@@ -1,6 +1,9 @@
 'use client';
 import React, { useEffect, useState } from "react";
-import { assets, orderDummyData } from "@/assets/assets";
+import { assets } from "@/assets/assets";
+import { api } from "@/lib/api";
+import { paymentMethodLabel, paymentStatusLabel } from "@/lib/format";
+import toast from "react-hot-toast";
 import Image from "next/image";
 import { useAppContext } from "@/context/AppContext";
 import Footer from "@/components/seller/Footer";
@@ -14,8 +17,13 @@ const Orders = () => {
     const [loading, setLoading] = useState(true);
 
     const fetchSellerOrders = async () => {
-        setOrders(orderDummyData);
-        setLoading(false);
+        try {
+            setOrders(await api.listSellerOrders());
+        } catch (error) {
+            toast.error(`Couldn't load orders: ${error.message}`)
+        } finally {
+            setLoading(false);
+        }
     }
 
     useEffect(() => {
@@ -27,8 +35,8 @@ const Orders = () => {
             {loading ? <Loading /> : <div className="md:p-10 p-4 space-y-5">
                 <h2 className="text-lg font-medium">Orders</h2>
                 <div className="max-w-4xl rounded-md">
-                    {orders.map((order, index) => (
-                        <div key={index} className="flex flex-col md:flex-row gap-5 justify-between p-5 border-t border-gray-300">
+                    {orders.map((order) => (
+                        <div key={order.id} className="flex flex-col md:flex-row gap-5 justify-between p-5 border-t border-gray-300">
                             <div className="flex-1 flex gap-5 max-w-80">
                                 <Image
                                     className="max-w-16 max-h-16 object-cover"
@@ -37,7 +45,7 @@ const Orders = () => {
                                 />
                                 <p className="flex flex-col gap-3">
                                     <span className="font-medium">
-                                        {order.items.map((item) => item.product.name + ` x ${item.quantity}`).join(", ")}
+                                        {order.items.map((item) => item.name + ` x ${item.quantity}`).join(", ")}
                                     </span>
                                     <span>Items : {order.items.length}</span>
                                 </p>
@@ -56,9 +64,9 @@ const Orders = () => {
                             <p className="font-medium my-auto">{currency}{order.amount}</p>
                             <div>
                                 <p className="flex flex-col">
-                                    <span>Method : COD</span>
-                                    <span>Date : {new Date(order.date).toLocaleDateString()}</span>
-                                    <span>Payment : Pending</span>
+                                    <span>Method : {paymentMethodLabel(order.paymentMethod)}</span>
+                                    <span>Date : {new Date(order.createdAt).toLocaleDateString()}</span>
+                                    <span>Payment : {paymentStatusLabel(order.paymentStatus)}</span>
                                 </p>
                             </div>
                         </div>

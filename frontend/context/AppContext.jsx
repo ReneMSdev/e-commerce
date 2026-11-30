@@ -1,7 +1,8 @@
 'use client'
-import { productsDummyData, userDummyData } from "@/assets/assets";
+import { api } from "@/lib/api";
 import { useRouter } from "next/navigation";
 import { createContext, useContext, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 
 export const AppContext = createContext();
 
@@ -15,41 +16,67 @@ export const AppContextProvider = (props) => {
     const router = useRouter()
 
     const [products, setProducts] = useState([])
-    const [userData, setUserData] = useState(false)
-    const [isSeller, setIsSeller] = useState(true)
+    const [userData, setUserData] = useState(null)
+    const [isSeller, setIsSeller] = useState(false)
+    // Cart as { [productId]: quantity }, loaded from and saved to the API.
     const [cartItems, setCartItems] = useState({})
 
     const fetchProductData = async () => {
-        setProducts(productsDummyData)
+        try {
+            setProducts(await api.listProducts())
+        } catch (error) {
+            toast.error(`Couldn't load products: ${error.message}`)
+        }
     }
 
     const fetchUserData = async () => {
-        setUserData(userDummyData)
+        try {
+            const me = await api.getMe()
+            setUserData(me)
+            setIsSeller(me.isSeller)
+        } catch {
+            // Not signed in (or the API is down): browse as a guest.
+            setUserData(null)
+            setIsSeller(false)
+        }
     }
 
-    const addToCart = async (itemId) => {
-
-        let cartData = structuredClone(cartItems);
-        if (cartData[itemId]) {
-            cartData[itemId] += 1;
+    const fetchCart = async () => {
+        try {
+            const cart = await api.getCart()
+            setCartItems(Object.fromEntries(cart.items.map((item) => [item.productId, item.quantity])))
+        } catch {
+            setCartItems({})
         }
-        else {
-            cartData[itemId] = 1;
-        }
-        setCartItems(cartData);
+    }
 
+    // The API sets (not adds) a quantity, so once a call succeeds the cart
+    // holds exactly the quantity sent; apply it locally.
+    const saveCartQuantity = async (itemId, quantity) => {
+        try {
+            await api.setCartItem(itemId, quantity)
+            setCartItems((current) => {
+                const next = { ...current }
+                if (quantity === 0) delete next[itemId]
+                else next[itemId] = quantity
+                return next
+            })
+        } catch (error) {
+            toast.error(`Couldn't update cart: ${error.message}`)
+        }
     }
 
     const updateCartQuantity = async (itemId, quantity) => {
-
-        let cartData = structuredClone(cartItems);
-        if (quantity === 0) {
-            delete cartData[itemId];
-        } else {
-            cartData[itemId] = quantity;
+        if (!Number.isInteger(quantity) || quantity < 0) return
+        if (quantity > 99) {
+            toast.error("You can order at most 99 of an item.")
+            return
         }
-        setCartItems(cartData)
+        await saveCartQuantity(itemId, quantity)
+    }
 
+    const addToCart = async (itemId) => {
+        await updateCartQuantity(itemId, (cartItems[itemId] || 0) + 1)
     }
 
     const getCartCount = () => {
@@ -65,8 +92,9 @@ export const AppContextProvider = (props) => {
     const getCartAmount = () => {
         let totalAmount = 0;
         for (const items in cartItems) {
-            let itemInfo = products.find((product) => product._id === items);
-            if (cartItems[items] > 0) {
+            const itemInfo = products.find((product) => product.id === items);
+            // Skip items whose product isn't in the list (e.g. since removed).
+            if (itemInfo && cartItems[items] > 0) {
                 totalAmount += itemInfo.offerPrice * cartItems[items];
             }
         }
@@ -75,10 +103,8 @@ export const AppContextProvider = (props) => {
 
     useEffect(() => {
         fetchProductData()
-    }, [])
-
-    useEffect(() => {
         fetchUserData()
+        fetchCart()
     }, [])
 
     const value = {
@@ -86,7 +112,7 @@ export const AppContextProvider = (props) => {
         isSeller, setIsSeller,
         userData, fetchUserData,
         products, fetchProductData,
-        cartItems, setCartItems,
+        cartItems, setCartItems, fetchCart,
         addToCart, updateCartQuantity,
         getCartCount, getCartAmount
     }

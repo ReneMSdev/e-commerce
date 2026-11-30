@@ -66,3 +66,16 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Decision:** Stop tracking `.env` and ignore `.env*` (except `.env.example`) going forward; leave commit 6e2d053 in history.
 **Alternatives:** Rewrite `main` history to drop `.env` from every commit and force-push.
 **Why:** Every secret value in that committed `.env` was empty, so history holds no real secrets. A rewrite would change every commit hash on `main` and require a force-push for no security gain.
+
+## 2026-11-30: Upgrade Next.js 15.1.6 to 15.5.29
+
+**Decision:** Upgrade `next` and `eslint-config-next` together to 15.5.29, the latest Next 15 release.
+**Alternatives:** Latest 15.1 patch (15.1.12), which was tried and still failed lint; `next lint --no-cache` as a workaround; Next 16.
+**Why:** `npm run lint` crashed because ESLint's cache can't serialize the parser exported by `eslint-config-next` 15.1.x, which lacks a `meta` block; 15.5.29 adds it. Staying on Next 15 avoids a major-version migration now, and the upgrade also picks up security fixes released after 15.1.
+
+## 2026-11-30: Monorepo layout
+
+**Decision:** One repo with `frontend/`, `api-spec/`, `backend-dotnet/` (later `backend-java/`) and shared `docs/`. Each app keeps its own `.gitignore` and `CLAUDE.md`; the root `.gitignore` covers env files and local Claude files.
+**Alternatives:** Separate repos per app.
+**Why:** The spec, both backends and the frontend change together; one repo keeps them in one commit and one set of state docs.
+

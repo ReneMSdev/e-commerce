@@ -4,18 +4,12 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Now
 
-**Phase 0: Project setup**
-- [ ] Fix `npm run lint` config error
-- [ ] Restructure into `/frontend`, `/backend-dotnet`, `/api-spec`
-- [ ] Remove unused template leftovers (`lib/authSeller.js`, MongoDB/Inngest env vars, `ecommerce-inngest` package name)
-- Done when: the frontend builds and runs from `/frontend`, and lint passes
-
-## Next
-
 **Phase 1: API contract**
 - [ ] Write `api-spec/openapi.yaml` from the dummy data shapes: products, cart, addresses, orders, `/me`, seller endpoints
 - [ ] Add a mock server that serves the spec
 - Done when: the spec validates and the mock server answers every endpoint
+
+## Next
 
 **Phase 2: Connect the frontend to the API**
 - [ ] Add `lib/api.js` (base URL from env var, attaches auth token)
@@ -58,8 +52,11 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Phase 8: Java (Spring Boot) backend implementing the same spec and schema; frontend works unchanged against it
 - [ ] Optional UI toggle to switch between the .NET and Java APIs
 - [ ] Note the end date of Azure's 12-month free Postgres offer; then keep paying, move to Supabase/Neon, or mock the DB
-- [ ] Replace boilerplate `README.md` with a real project README
+- [ ] Replace boilerplate `frontend/README.md` and add a root project README
+- [ ] Migrate `npm run lint` from deprecated `next lint` to the ESLint CLI (needed before Next 16)
+- [ ] Change page title from "QuickCart - GreatStack" template text
 
 ## Done recently
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
 - [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)
+- [x] Phase 0: fixed lint (Next 15.5.29), removed template leftovers, moved app to `frontend/` with `api-spec/` and `backend-dotnet/` placeholders (2026-11-30)

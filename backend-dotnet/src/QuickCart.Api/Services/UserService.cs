@@ -38,7 +38,7 @@ public class UserService(AppDbContext db, TimeProvider clock) : IUserService
                 Name = name,
                 Email = email,
                 ImageUrl = imageUrl,
-                CreatedAt = clock.GetUtcNow(),
+                CreatedAt = clock.GetUtcNowForDatabase(),
             };
             db.Users.Add(user);
             try

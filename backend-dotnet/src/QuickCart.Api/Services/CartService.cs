@@ -31,6 +31,12 @@ public class CartService(AppDbContext db, TimeProvider clock) : ICartService
             return null;
         }
 
+        // Same per-user lock as checkout (OrderService.PlaceAsync): a cart change
+        // waits for a checkout in progress, then applies to the cart that's left,
+        // so it's never reported as saved and then silently dropped.
+        await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
+        await UserLock.AcquireAsync(db, userId, cancellationToken);
+
         if (quantity == 0)
         {
             await db.CartItems.Where(i => i.UserId == userId && i.ProductId == productId).ExecuteDeleteAsync(cancellationToken);
@@ -40,11 +46,13 @@ public class CartService(AppDbContext db, TimeProvider clock) : ICartService
             // One statement, so two requests for the same item can't both insert.
             await db.Database.ExecuteSqlInterpolatedAsync($"""
                 INSERT INTO cart_items (user_id, product_id, quantity, added_at)
-                VALUES ({userId}, {productId}, {quantity}, {clock.GetUtcNow()})
+                VALUES ({userId}, {productId}, {quantity}, {clock.GetUtcNowForDatabase()})
                 ON CONFLICT (user_id, product_id) DO UPDATE SET quantity = EXCLUDED.quantity
                 """, cancellationToken);
         }
 
-        return await GetAsync(userId, cancellationToken);
+        var cart = await GetAsync(userId, cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+        return cart;
     }
 }

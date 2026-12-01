@@ -67,6 +67,55 @@ public class CartTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Removing_an_item_only_affects_my_cart()
+    {
+        var alice = factory.NewUserClient();
+        var bob = factory.NewUserClient();
+        await alice.SetCartItem(TestUsers.AirPodsId, 1);
+        await bob.SetCartItem(TestUsers.AirPodsId, 4);
+
+        await alice.SetCartItem(TestUsers.AirPodsId, 0);
+
+        Assert.Equal([(TestUsers.AirPodsId, 4)], await Items(await bob.GetAsync("/api/cart")));
+    }
+
+    [Fact]
+    public async Task Validation_errors_use_the_json_field_name()
+    {
+        var response = await factory.NewUserClient().SetCartItem(TestUsers.AirPodsId, 100);
+
+        var errors = (await response.Json()).GetProperty("errors");
+        Assert.True(errors.TryGetProperty("quantity", out _), errors.ToString());
+    }
+
+    [Fact]
+    public async Task Cart_change_waits_for_a_checkout_holding_the_users_lock()
+    {
+        var client = factory.NewUserClient();
+        var userId = Guid.Parse((await (await client.GetAsync("/api/me")).Json()).GetProperty("id").GetString()!);
+        // Change an item that's already in the cart: updating an existing row takes
+        // no foreign-key lock on the user, so only the explicit user lock makes it wait.
+        await client.SetCartItem(TestUsers.AirPodsId, 1);
+
+        // Hold the same row lock a checkout holds.
+        await using var connection = new Npgsql.NpgsqlConnection(factory.ConnectionString);
+        await connection.OpenAsync();
+        await using var transaction = await connection.BeginTransactionAsync();
+        await using (var lockCommand = new Npgsql.NpgsqlCommand("SELECT 1 FROM users WHERE id = @id FOR UPDATE", connection, transaction))
+        {
+            lockCommand.Parameters.AddWithValue("id", userId);
+            await lockCommand.ExecuteNonQueryAsync();
+        }
+
+        var change = client.SetCartItem(TestUsers.AirPodsId, 5);
+        await Task.Delay(700);
+        Assert.False(change.IsCompleted, "the cart change didn't wait for the lock");
+
+        await transaction.CommitAsync();
+        Assert.Equal(HttpStatusCode.OK, (await change).StatusCode);
+    }
+
+    [Fact]
     public async Task Unknown_product_is_404()
     {
         var response = await factory.NewUserClient().SetCartItem("00000000-0000-4000-8000-000000000000", 1);

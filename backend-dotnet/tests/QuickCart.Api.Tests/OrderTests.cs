@@ -56,7 +56,25 @@ public class OrderTests(ApiFactory factory)
 
         var address = order.GetProperty("address");
         Assert.Equal(addressId, address.GetProperty("id").GetString());
+        Assert.Equal("Jane Doe", address.GetProperty("fullName").GetString());
+        Assert.Equal("512-555-0100", address.GetProperty("phoneNumber").GetString());
         Assert.Equal("02134", address.GetProperty("postalCode").GetString());
+        Assert.Equal("123 Congress Ave", address.GetProperty("area").GetString());
+        Assert.Equal("Austin", address.GetProperty("city").GetString());
+        Assert.Equal("TX", address.GetProperty("state").GetString());
+    }
+
+    [Fact]
+    public async Task Created_at_is_the_same_in_the_response_and_later_reads()
+    {
+        var client = factory.NewUserClient();
+        var addressId = await client.CreateAddress();
+        await client.SetCartItem(TestUsers.AirPodsId, 1);
+
+        var placed = await (await PlaceOrder(client, addressId)).Json();
+        var listed = (await (await client.GetAsync("/api/orders")).Json())[0];
+
+        Assert.Equal(placed.GetProperty("createdAt").GetString(), listed.GetProperty("createdAt").GetString());
     }
 
     [Fact]
@@ -71,6 +89,32 @@ public class OrderTests(ApiFactory factory)
         Assert.Equal(399.99m, order.GetProperty("subtotal").GetDecimal());
         Assert.Equal(7m, order.GetProperty("tax").GetDecimal());
         Assert.Equal(406.99m, order.GetProperty("amount").GetDecimal());
+    }
+
+    [Fact]
+    public async Task Placing_an_order_empties_only_my_cart()
+    {
+        var client = factory.NewUserClient();
+        var other = factory.NewUserClient();
+        var addressId = await client.CreateAddress();
+        await client.SetCartItem(TestUsers.GarminId, 1);
+        await other.SetCartItem(TestUsers.GarminId, 3);
+
+        await PlaceOrder(client, addressId);
+
+        var othersCart = await (await other.GetAsync("/api/cart")).Json();
+        Assert.Equal(1, othersCart.GetProperty("items").GetArrayLength());
+    }
+
+    [Fact]
+    public async Task Unknown_address_is_400()
+    {
+        var client = factory.NewUserClient();
+        await client.SetCartItem(TestUsers.AirPodsId, 1);
+
+        var response = await PlaceOrder(client, Guid.NewGuid().ToString());
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
     [Fact]

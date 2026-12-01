@@ -36,7 +36,7 @@ public class AddressService(AppDbContext db, TimeProvider clock) : IAddressServi
             Area = input.Area!.Trim(),
             City = input.City!.Trim(),
             State = input.State!.Trim(),
-            CreatedAt = clock.GetUtcNow(),
+            CreatedAt = clock.GetUtcNowForDatabase(),
         };
         db.Addresses.Add(address);
         await db.SaveChangesAsync(cancellationToken);

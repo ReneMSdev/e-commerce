@@ -39,9 +39,9 @@ public class OrderService(AppDbContext db, TimeProvider clock) : IOrderService
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
-        // Lock the user's row so two simultaneous checkouts run one after the
-        // other: the second then finds the cart already empty.
-        await db.Database.ExecuteSqlInterpolatedAsync($"SELECT 1 FROM users WHERE id = {userId} FOR UPDATE", cancellationToken);
+        // Lock the user's row so simultaneous checkouts and cart changes run one
+        // after the other: a second checkout then finds the cart already empty.
+        await UserLock.AcquireAsync(db, userId, cancellationToken);
 
         var address = await db.Addresses.AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == addressId && a.UserId == userId, cancellationToken);
@@ -69,6 +69,10 @@ public class OrderService(AppDbContext db, TimeProvider clock) : IOrderService
         }
 
         var (subtotal, tax, amount) = OrderTotals.Calculate(lines.Select(l => (l.OfferPrice, l.Quantity)));
+        if (amount > OrderLimits.MaxAmount)
+        {
+            return PlaceOrderResult.Failed($"The order total is over the maximum of {OrderLimits.MaxAmount:0.00}.");
+        }
         var order = new Order
         {
             Id = Guid.NewGuid(),
@@ -100,7 +104,7 @@ public class OrderService(AppDbContext db, TimeProvider clock) : IOrderService
             Status = OrderStatus.Placed,
             PaymentMethod = PaymentMethod.Cod,
             PaymentStatus = PaymentStatus.Pending,
-            CreatedAt = clock.GetUtcNow(),
+            CreatedAt = clock.GetUtcNowForDatabase(),
         };
 
         db.Orders.Add(order);

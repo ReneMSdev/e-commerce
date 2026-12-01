@@ -199,3 +199,9 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Reset the shared database between tests (Respawn).
 **Why:** Simplest way to keep the catalog tests' "exactly 10 products" assumption true; one extra container adds about a second.
 
+## 2026-12-01: Cart changes share checkout's per-user lock
+
+**Decision:** `PUT /api/cart/items/{id}` now runs in a transaction that takes the same `SELECT ... FOR UPDATE` lock on the user's row as checkout (extends "Checkout in one locked transaction").
+**Alternatives:** Build the order with `DELETE ... RETURNING` so only the rows read are deleted.
+**Why:** The Phase 5 review showed a cart change made during checkout could be answered "saved" and then lost (updating an existing cart row takes no lock on the user). With one lock, a change either lands before checkout and is in the order, or waits and applies to the new, empty cart, so what the user is told always matches what happened.
+

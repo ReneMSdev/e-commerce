@@ -74,6 +74,12 @@ public class ShippingAddress
     public required string State { get; set; }
 }
 
+/// <summary>Order totals are stored as numeric(10,2).</summary>
+public static class OrderLimits
+{
+    public const decimal MaxAmount = 99_999_999.99m;
+}
+
 // JSON names are the spec's lowercase values; the database stores the C# names.
 public enum OrderStatus
 {

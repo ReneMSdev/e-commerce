@@ -70,6 +70,17 @@ public class AddressTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Control_characters_are_400_not_500()
+    {
+        var address = new { fullName = "Jane\u0000Doe", phoneNumber = "1", postalCode = "1", area = "1", city = "A", state = "T" };
+
+        var response = await factory.NewUserClient().PostAsJsonAsync("/api/addresses", address);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.True((await response.Json()).GetProperty("errors").TryGetProperty("fullName", out _));
+    }
+
+    [Fact]
     public async Task Numeric_postal_code_is_400()
     {
         var body = """{"fullName":"J","phoneNumber":"1","postalCode":2134,"area":"1","city":"A","state":"T"}""";

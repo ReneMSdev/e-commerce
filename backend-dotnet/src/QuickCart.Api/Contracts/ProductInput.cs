@@ -9,10 +9,10 @@ namespace QuickCart.Api.Contracts;
 /// </summary>
 public class ProductInput : IValidatableObject
 {
-    [Required, StringLength(ProductLimits.Name)]
+    [Required, StringLength(ProductLimits.Name), NoControlCharacters]
     public string? Name { get; init; }
 
-    [Required, StringLength(ProductLimits.Description)]
+    [Required, StringLength(ProductLimits.Description), NoControlCharacters(AllowLineBreaks = true)]
     public string? Description { get; init; }
 
     /// <summary>A string so only exact category names are accepted (enum parsing would ignore case).</summary>

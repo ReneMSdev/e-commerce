@@ -39,7 +39,7 @@ public class SellerService(AppDbContext db, TimeProvider clock) : ISellerService
             Price = input.Price!.Value,
             OfferPrice = input.OfferPrice!.Value,
             Images = [.. input.Images!],
-            CreatedAt = clock.GetUtcNow(),
+            CreatedAt = clock.GetUtcNowForDatabase(),
         };
         db.Products.Add(product);
         await db.SaveChangesAsync(cancellationToken);

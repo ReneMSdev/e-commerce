@@ -94,6 +94,7 @@ public class SellerTests(SellerApiFactory factory)
         { "unknown category", Product(category: "Toaster") },
         { "lowercase category", Product(category: "camera") },
         { "name too long", Product(name: new string('n', 201)) },
+        { "NUL in name", Product(name: "Bad\u0000Name") },
         { "missing fields", new { name = "Only a name" } },
     };
 
@@ -118,6 +119,31 @@ public class SellerTests(SellerApiFactory factory)
         var response = await factory.NewUserClient(TokenClaims.SellerRole).PostAsJsonAsync("/api/seller/products", product);
 
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Description_may_contain_line_breaks()
+    {
+        var product = new { name = "Multi-line", description = "Line one\nLine two\r\n\tIndented", category = "Camera", price = 1m, offerPrice = 1m, images = new[] { Image } };
+
+        var response = await Seller().PostAsJsonAsync("/api/seller/products", product);
+
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Order_over_the_maximum_total_is_400_not_500()
+    {
+        var seller = Seller();
+        var expensive = await (await seller.PostAsJsonAsync("/api/seller/products", Product("Very expensive", 99_999_999.99m, 99_999_999.99m))).Json();
+        var customer = factory.NewUserClient();
+        var addressId = await customer.CreateAddress();
+        await customer.SetCartItem(expensive.GetProperty("id").GetString()!, 2);
+
+        var response = await customer.PostAsJsonAsync("/api/orders", new { addressId });
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Contains("maximum", (await response.Json()).GetProperty("detail").GetString(), StringComparison.Ordinal);
     }
 
     [Fact]

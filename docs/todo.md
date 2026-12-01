@@ -46,6 +46,11 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Empty states for My Orders and seller orders
 - [ ] Remove the dummy data from `frontend/assets/assets.js` once the backend has its own seed data
 
+- [ ] Paginate list endpoints (orders, seller orders, products): lists are unbounded (spec change first)
+- [ ] Show field-level validation messages in the frontend (toasts are generic today)
+- [ ] Minor spec gaps from the Phase 5 review: 415 for non-JSON bodies isn't in the spec; length limits count UTF-16 units (emoji count double); JSON-parse errors add keys like `$.quantity`
+- [ ] Run the seller operations through the Prism contract proxy
+
 ## Done recently
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
 - [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)
@@ -60,3 +65,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Phase 5: cart, addresses and orders on the .NET API (server totals, one transaction per checkout), 75 tests; customer journey verified end to end against it (2026-12-01)
 - [x] Root README (architecture, how to run) and a real `frontend/README.md` (2026-12-01)
 - [x] Phase 6: seller products, seller orders and Cloudinary upload signatures on the .NET API (Seller policy, spec-exact validation, DB checks), 100 tests; seller journey verified end to end with fake uploads (2026-12-01)
+- [x] Phase 5 review fixes: cart changes serialized with checkout (per-user lock), cross-user scoping tests, NUL/overflow 400s, camelCase validation keys, DB-precision timestamps, cart refetch after a failed order; status evidence rows corrected (2026-12-01)

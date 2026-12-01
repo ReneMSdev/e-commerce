@@ -274,8 +274,8 @@ paths:
                   $ref: "#/components/examples/PlacedOrder"
         "400":
           description: |
-            Invalid request: the cart is empty, or the address doesn't
-            belong to the user.
+            Invalid request: the cart is empty, the address doesn't belong
+            to the user, or the total is over 99999999.99.
           content:
             application/problem+json:
               schema:

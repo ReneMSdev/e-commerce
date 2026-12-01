@@ -6,7 +6,7 @@ import toast from "react-hot-toast";
 
 const OrderSummary = () => {
 
-  const { auth, currency, router, getCartCount, getCartTotals, clearCart } = useAppContext()
+  const { auth, currency, router, getCartCount, getCartTotals, clearCart, fetchCart } = useAppContext()
   const totals = getCartTotals()
   const [selectedAddress, setSelectedAddress] = useState(null);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
@@ -49,6 +49,8 @@ const OrderSummary = () => {
       router.push("/order-placed");
     } catch (error) {
       toast.error(`Couldn't place order: ${error.message}`);
+      // The server's cart may differ from what's shown (e.g. emptied in another tab).
+      fetchCart();
     } finally {
       setPlacing(false);
     }

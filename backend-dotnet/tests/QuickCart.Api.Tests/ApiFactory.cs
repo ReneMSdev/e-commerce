@@ -18,6 +18,9 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public DevTokenIssuer Tokens { get; } = new(SigningKey);
 
+    /// <summary>The test database, for tests that need to act on it directly.</summary>
+    public string ConnectionString => _postgres.GetConnectionString();
+
     protected virtual string EnvironmentName => "Testing";
 
     private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:17-alpine").Build();

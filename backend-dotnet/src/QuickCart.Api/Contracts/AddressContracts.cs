@@ -6,22 +6,22 @@ namespace QuickCart.Api.Contracts;
 /// <summary>The AddressInput schema. [Required] also rejects empty and whitespace-only strings.</summary>
 public class AddressInput
 {
-    [Required, StringLength(AddressLimits.FullName)]
+    [Required, StringLength(AddressLimits.FullName), NoControlCharacters]
     public string? FullName { get; init; }
 
-    [Required, StringLength(AddressLimits.PhoneNumber)]
+    [Required, StringLength(AddressLimits.PhoneNumber), NoControlCharacters]
     public string? PhoneNumber { get; init; }
 
-    [Required, StringLength(AddressLimits.PostalCode)]
+    [Required, StringLength(AddressLimits.PostalCode), NoControlCharacters]
     public string? PostalCode { get; init; }
 
-    [Required, StringLength(AddressLimits.Area)]
+    [Required, StringLength(AddressLimits.Area), NoControlCharacters]
     public string? Area { get; init; }
 
-    [Required, StringLength(AddressLimits.City)]
+    [Required, StringLength(AddressLimits.City), NoControlCharacters]
     public string? City { get; init; }
 
-    [Required, StringLength(AddressLimits.State)]
+    [Required, StringLength(AddressLimits.State), NoControlCharacters]
     public string? State { get; init; }
 }
 

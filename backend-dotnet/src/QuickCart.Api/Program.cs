@@ -7,7 +7,9 @@ using QuickCart.Api.Services;
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services
-    .AddControllers()
+    .AddControllers(options =>
+        // Validation error keys use the JSON (camelCase) names, as in the spec's examples.
+        options.ModelMetadataDetailsProviders.Add(new Microsoft.AspNetCore.Mvc.ModelBinding.Metadata.SystemTextJsonValidationMetadataProvider()))
     .AddJsonOptions(options =>
     {
         // Enums as their names ("Earphone"), as the spec defines them.

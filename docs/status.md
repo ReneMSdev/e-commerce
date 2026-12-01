@@ -16,8 +16,9 @@ exist: real Clerk sign-in (`docs/clerk-setup.md`) and real Cloudinary uploads
 
 - Pages: home, all products, product detail, cart, add address, order placed,
   my orders; seller dashboard (add product, product list, orders).
-- All data goes through `lib/api.js` (one function per spec operation); no
-  page imports the old dummy data.
+- All data goes through `lib/api.js` (a function for each spec operation the
+  UI uses, plus the development-only `devToken`); no page imports the old
+  dummy data.
 - Sign-in (`context/AuthContext.jsx`): Clerk when its publishable key is set;
   otherwise development sign-in against the .NET API
   (`NEXT_PUBLIC_DEV_AUTH=true`); otherwise a static token for the mock.
@@ -31,7 +32,7 @@ exist: real Clerk sign-in (`docs/clerk-setup.md`) and real Cloudinary uploads
 
 | Check | Result | Evidence |
 |---|---|---|
-| Build | passing | `npm run build`: 13/13 static pages (53f76c5, 2026-12-01) |
+| Build | passing | `npm run build`: 13/13 static pages (53f76c5, 2026-12-01; rerun for the docs refresh) |
 | Lint | passing | `npm run lint`: "No ESLint warnings or errors" (53f76c5, 2026-12-01) |
 | Tests | none in repo | Browser checks are Playwright scripts kept outside the repo (committing them is in `docs/todo.md`); results below |
 | Against the mock API | passing | 24/24 flow checks across every page; regressions 18/19 on the first run (the unavailable-product row check timed out once) and 19/19 on three reruns (78610f9, 2026-12-01) |
@@ -69,7 +70,9 @@ aren't paginated (`docs/todo.md`).
 17, in `backend-dotnet/` (controllers → services → EF Core).
 
 - **Catalog:** `GET /api/health`; `GET /api/products` (newest first, optional
-  exact `category`); `GET /api/products/{id}` (malformed id 400, unknown 404).
+  `category`; an unknown, wrong-case, empty or repeated category is 400);
+  `GET /api/products/{id}` (malformed id 400, unknown 404). CORS allows only
+  the configured origins (http://localhost:3000 by default).
 - **Auth:** bearer tokens from Clerk (`Auth:Authority`) or, in Development and
   Testing only, locally signed development tokens (`Auth:DevSigningKey`,
   issued by the Development-only `POST /api/dev/token`). `GET /api/me`
@@ -94,8 +97,10 @@ aren't paginated (`docs/todo.md`).
   Seller orders are the whole orders containing the seller's products. Upload
   signatures follow Cloudinary's signed-upload scheme (503 when Cloudinary
   isn't configured). The starter catalog has no seller; `SeedData` is frozen.
-- **Input hardening:** strict JSON numbers, camelCase validation keys,
-  control characters rejected, timestamps stored at database precision.
+- **Input hardening:** strict JSON numbers; camelCase validation keys (except
+  JSON-parse errors, keyed like `$.quantity`); control characters rejected in
+  request text fields (address fields, product name and description; token
+  claims aren't checked); timestamps stored at database precision.
 - **Migrations:** `InitialCreate` (products + 10 seeded), `AddUsers`,
   `AddCartAddressesOrders` (with checks on quantities and
   `amount = subtotal + tax`), `AddSellers` (seller columns, product price and
@@ -106,15 +111,15 @@ aren't paginated (`docs/todo.md`).
 | Check | Result | Evidence |
 |---|---|---|
 | Build | passing | `dotnet build`, warnings as errors (53f76c5, 2026-12-01) |
-| Tests | passing | `dotnet test`: 137 passed against Postgres 17 via Testcontainers (53f76c5, 2026-12-01). Seller tests use their own database so catalog tests keep exactly 10 products. Mutations caught across phases include: no `[Authorize]`, no email-claim check, no Seller policy, sellers seeing all orders, no row lock, lock taken after reading the cart, cart change without the lock, cross-user cart remove and checkout delete, address ownership, wrong address field copied, list price charged, image-host, store-account and canonical-URL checks |
+| Tests | passing | `dotnet test`: 137 passed against Postgres 17 via Testcontainers (53f76c5, 2026-12-01), including unit tests for the image URL policy. Seller tests use their own database so catalog tests keep exactly 10 products. Mutations caught across phases include: no `[Authorize]`, no email-claim check, no Seller policy, sellers seeing all orders, no row lock, lock taken after reading the cart, cart change without the lock, cross-user cart remove and checkout delete, address ownership, wrong address field copied, list price charged, image-host check, store-account check (6 tests fail without it) and canonical-URL check (5 fail) |
 | Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (53f76c5, 2026-12-01) |
 | Contract | passing | Prism proxy (`--errors`), no response violations: health and products (cd6c7d0); me, cart, addresses, orders (99978d7, confirmed by the Phase 5 review); all four seller operations incl. 400s, 403s and the 503 (53f76c5) |
 | Customer journey | passing | Browser, dev sign-in + API + Postgres: cart survives reload; checkout $799.98 + $15.00 = $814.98; address; order; stored amount matches the display; cart emptied; My Orders. 10 counted checks (an 11th can't fail and isn't counted) (53f76c5, 2026-12-01) |
 | Seller journey | passing | Browser, fake uploads: seller adds a product with an image; it shows in their list, the store and its page; a customer buys it; the order reaches that seller. 9/9 (53f76c5, 2026-12-01) |
 | Phase 3 review | passing | All claims confirmed at cd6c7d0; follow-ups in a6d76a0 |
 | Phase 4 review | passing | Hostile tokens (alg:none, wrong key, future nbf, no exp/sub/email) all 401; production guards hold; 30 concurrent first sign-ins → one user (3624135). Hardening follow-ups in 04f5a04 |
-| Phase 5 review | passing | 641 orders through the real API matched the frontend's totals display exactly; 10×20 parallel checkouts placed one order each; no cross-user access (99978d7). Its must-fix race (cart change lost during checkout) and other findings fixed in b18883e |
-| Phase 6 review | passing | Access control holds (customers 403, sellers isolated, body can't set the owner); signature matches Cloudinary's documented example; migration applied cleanly to a Phase 5 database (78610f9). Its must-fixes (image URL length broke checkout; any Cloudinary account and `image/fetch` URLs accepted) fixed in 53f76c5 |
+| Phase 5 review | passing | 641 orders through the real API matched the frontend's totals display exactly; 10×20 parallel checkouts placed one order each; no cross-user access (99978d7). Its must-fix race (cart change lost during checkout) and most other findings fixed in b18883e; the minor spec gaps it found are in `docs/todo.md` |
+| Phase 6 review | passing | Access control holds (customers 403, forged and wrong-case roles refused, sellers isolated, body can't set the owner); signature matches Cloudinary's documented example; migration applied cleanly to a Phase 5 database (78610f9). Its must-fixes (image URL length broke checkout; any Cloudinary account and `image/fetch` URLs accepted) fixed in 53f76c5, which also rejects non-canonical URLs, ports and whitespace |
 | Container | stale | `docker compose up` served the API from a non-root image (352MB) at cd6c7d0, built from a sandbox-only copy of the Dockerfile. Not rebuilt since; the committed Dockerfile hasn't been built anywhere else |
 
 **Known issues:**

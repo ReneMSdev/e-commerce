@@ -60,6 +60,7 @@ Tests: `cd backend-dotnet && dotnet test` (needs Docker).
 - [`docs/todo.md`](docs/todo.md): the phased plan and backlog
 - [`docs/decisions.md`](docs/decisions.md): why things are the way they are
 - [`docs/clerk-setup.md`](docs/clerk-setup.md): switching from development sign-in to Clerk
+- [`docs/cloudinary-setup.md`](docs/cloudinary-setup.md): turning on real image uploads
 
 The frontend started from the GreatStack "QuickCart" Next.js template; the API,
 contract, auth and data layer are new.

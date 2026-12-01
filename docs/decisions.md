@@ -205,3 +205,9 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Build the order with `DELETE ... RETURNING` so only the rows read are deleted.
 **Why:** The Phase 5 review showed a cart change made during checkout could be answered "saved" and then lost (updating an existing cart row takes no lock on the user). With one lock, a change either lands before checkout and is in the order, or waits and applies to the new, empty cart, so what the user is told always matches what happened.
 
+## 2026-12-01: Image URLs must be the store's own Cloudinary uploads
+
+**Decision:** Product image URLs must be canonical https URLs of at most 2000 characters with no port or credentials, on an allowed host; on `res.cloudinary.com` the path must start with `/<store cloud>/image/upload/` (extends "Product images limited to allowed hosts").
+**Alternatives:** Allow any URL on `res.cloudinary.com`.
+**Why:** The Phase 6 review found other accounts' images and `image/fetch` URLs (which make Cloudinary proxy any remote image) were accepted, and that an image URL over 2000 characters made checkout fail with 500 when copied into the order. Requiring the canonical form means the URL that's checked is exactly the one stored.
+

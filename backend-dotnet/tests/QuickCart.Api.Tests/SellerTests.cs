@@ -95,6 +95,9 @@ public class SellerTests(SellerApiFactory factory)
         { "lowercase category", Product(category: "camera") },
         { "name too long", Product(name: new string('n', 201)) },
         { "NUL in name", Product(name: "Bad\u0000Name") },
+        { "image on another Cloudinary account", Product(images: ["https://res.cloudinary.com/attacker-cloud/image/upload/v1/x.png"]) },
+        { "Cloudinary fetch URL", Product(images: ["https://res.cloudinary.com/test-cloud/image/fetch/https://evil.example/x.png"]) },
+        { "image URL over 2000 characters", Product(images: ["https://res.cloudinary.com/test-cloud/image/upload/" + new string('a', 2000)]) },
         { "missing fields", new { name = "Only a name" } },
     };
 

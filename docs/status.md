@@ -1,6 +1,6 @@
 # Status
 
-_Last verified: 2026-12-01 at 78610f9 + uncommitted Phase 5 review fixes_
+_Last verified: 2026-12-01 at 78610f9 + uncommitted Phase 5 and 6 review fixes_
 
 Phases 0–3, 5 and 6 are done, and Phase 4 (auth) is pre-wired. The .NET API
 now implements every operation in the spec: catalog, account, cart,
@@ -43,7 +43,6 @@ orders; the seller area shows only for sellers.
 - Order pages have no empty-state message.
 - `next lint` is deprecated in Next 15.5 and removed in Next 16; it still works, and migrating to the ESLint CLI is in `docs/todo.md` (Later).
 - Page title still reads "QuickCart - GreatStack" (from the original template).
-- `README.md` (now `frontend/README.md`) is the create-next-app boilerplate; there's no root README.
 
 ## API spec
 
@@ -99,12 +98,13 @@ checks; it also rewrites the 10 seed rows' new `seller_id` to null, a no-op). Ru
 | Check | Result | Evidence |
 |---|---|---|
 | Build | passing | `dotnet build`: Build succeeded, warnings as errors (uncommitted review fixes, 2026-12-01) |
-| Tests | passing | `dotnet test`: 110 passed, 0 failed (uncommitted review fixes, 2026-12-01). Phase 5 review mutations now caught: cross-user cart remove, cross-user checkout delete, wrong address field copied, checkout lock taken after reading the cart, cart change without the user lock (1 test each). At 78610f9: 100 passed; Phase 6 mutations caught: no Seller policy (4 tests), sellers seeing all orders, no image-host check (2 tests). Seller tests run against their own API and database so the catalog tests keep exactly 10 products |
+| Tests | passing | `dotnet test`: 137 passed, 0 failed (uncommitted review fixes, 2026-12-01), including image URL policy unit tests; dropping the store-account path check fails 6 tests, dropping the canonical-form check fails 5. Phase 5 review mutations now caught: cross-user cart remove, cross-user checkout delete, wrong address field copied, checkout lock taken after reading the cart, cart change without the user lock (1 test each). At 78610f9: 100 passed; Phase 6 mutations caught: no Seller policy (4 tests), sellers seeing all orders, no image-host check (2 tests). Seller tests run against their own API and database so the catalog tests keep exactly 10 products |
 | Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (78610f9, 2026-12-01) |
-| Contract | passing | Prism proxy (`prism proxy openapi.yaml <api> --errors`), no response violations: health and products (cd6c7d0, 2026-11-30); me, cart get/set/404, addresses list/create, orders place/empty-cart 400/list (99978d7, 2026-12-01; also confirmed by the Phase 5 review). Seller operations: not yet run through the proxy |
+| Contract | passing | Prism proxy (`prism proxy openapi.yaml <api> --errors`), no response violations: health and products (cd6c7d0, 2026-11-30); me, cart get/set/404, addresses list/create, orders place/empty-cart 400/list (99978d7, 2026-12-01; also confirmed by the Phase 5 review). Seller operations: list/create (201 and 400s)/orders/upload signature (503 without Cloudinary), customer 403s (uncommitted review fixes, 2026-12-01) |
 | Seller journey on real API | passing | Playwright, dev sign-in + fake uploads + API + Postgres: 9/9 (seller adds a product with an image; it shows in the seller list, the store and its product page; a customer buys it; the order shows in that seller's orders; no failed calls) (78610f9, 2026-12-01) |
 | Customer journey on real API | passing | Playwright, dev sign-in + API + Postgres: 10 checks pass (cart from the API survives reload; checkout $799.98 + $15.00 = $814.98; add address; place order; stored amount 814.98 matches the display; cart emptied; My Orders shows it; no failed calls). An 11th check in the script can't fail and isn't counted (99978d7, 2026-12-01) |
 | Phase 5 review | passing | Independent review of 99978d7: 641 orders through the real API matched the frontend's totals display exactly (0 mismatches); 10×20 parallel checkouts placed one order each; no cross-user access. Its must-fix race (a cart change during checkout reported as saved, then lost) is fixed: cart changes take the same per-user lock as checkout, with a test that holds the lock and fails if the change doesn't wait. Also fixed: cross-user delete tests, NUL characters 400 (was 500), totals over the column maximum 400 (was 500), camelCase validation keys, `createdAt` identical in POST and GET, cart refetch after a failed order (uncommitted review fixes, 2026-12-01) |
+| Phase 6 review | passing | Independent review of 78610f9: customers get 403 on all seller operations, forged/capitalized roles refused, sellers isolated from each other, extra body fields can't change the owner, signature matches Cloudinary's documented example, AddSellers applied cleanly to a Phase 5 database with an order. Its must-fixes are fixed: image URLs are limited to 2000 characters (a longer one made checkout fail with 500) and to the store's own Cloudinary uploads (other accounts and `image/fetch` proxy URLs were accepted); also non-canonical URLs, ports and whitespace. Seller, customer and sign-in browser suites rerun against the fixes: 9/9, 10 counted checks, 18/18 (uncommitted review fixes, 2026-12-01) |
 | Phase 3 review | passing | Verifier confirmed all Phase 3 claims at cd6c7d0, no must-fix issues; follow-ups (strict `category`, teardown order, log noise) in a6d76a0 |
 | Container | passing | `docker compose up`: API image (352MB, non-root uid 1654) migrates and serves the products (cd6c7d0, 2026-11-30; image built from a sandbox-only copy of the Dockerfile, see known issues). Not rebuilt since |
 | Mock suites | passing | 24/24 flows; regressions 18/19 on the first run (the unavailable-product row check timed out once) and 19/19 on three reruns (78610f9, 2026-12-01) |

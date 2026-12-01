@@ -49,7 +49,10 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Paginate list endpoints (orders, seller orders, products): lists are unbounded (spec change first)
 - [ ] Show field-level validation messages in the frontend (toasts are generic today)
 - [ ] Minor spec gaps from the Phase 5 review: 415 for non-JSON bodies isn't in the spec; length limits count UTF-16 units (emoji count double); JSON-parse errors add keys like `$.quantity`
-- [ ] Run the seller operations through the Prism contract proxy
+- [ ] Tighten Cloudinary uploads: a signed upload preset or allowed formats and size limits, and a per-seller rate limit on signatures (a signature is reusable for about an hour and doesn't limit file type)
+- [ ] Product names: trim before checking the length (200 characters plus trailing spaces is rejected today)
+- [ ] Seller orders show the whole order (customer address, other sellers' items) per the spec; revisit for privacy if there are real multiple sellers
+- [ ] User deletion: products block deleting their seller (`ON DELETE RESTRICT`); decide what happens when Clerk deletes a user
 
 ## Done recently
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
@@ -66,3 +69,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Root README (architecture, how to run) and a real `frontend/README.md` (2026-12-01)
 - [x] Phase 6: seller products, seller orders and Cloudinary upload signatures on the .NET API (Seller policy, spec-exact validation, DB checks), 100 tests; seller journey verified end to end with fake uploads (2026-12-01)
 - [x] Phase 5 review fixes: cart changes serialized with checkout (per-user lock), cross-user scoping tests, NUL/overflow 400s, camelCase validation keys, DB-precision timestamps, cart refetch after a failed order; status evidence rows corrected (2026-12-01)
+- [x] Phase 6 review fixes: image URLs limited to 2000 characters and to the store's own Cloudinary uploads (canonical https, no ports/credentials/whitespace); seller operations contract-checked through Prism (2026-12-01)

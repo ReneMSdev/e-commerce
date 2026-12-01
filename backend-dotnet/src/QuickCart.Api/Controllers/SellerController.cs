@@ -13,7 +13,7 @@ namespace QuickCart.Api.Controllers;
 public class SellerController(
     IUserService users,
     ISellerService seller,
-    ProductSettings productSettings,
+    ImageUrlPolicy imageUrls,
     CloudinarySettings cloudinary,
     TimeProvider clock) : ControllerBase
 {
@@ -29,9 +29,9 @@ public class SellerController(
     {
         for (var i = 0; i < input.Images!.Count; i++)
         {
-            if (!productSettings.IsAllowedImageUrl(input.Images[i]))
+            if (!imageUrls.IsAllowed(input.Images[i]))
             {
-                ModelState.AddModelError($"images[{i}]", "Image URLs must be https on an allowed image host.");
+                ModelState.AddModelError($"images[{i}]", "Image URLs must be https links (at most 2000 characters) to the store's own image storage.");
             }
         }
 

@@ -312,8 +312,10 @@ paths:
         Images are uploaded straight from the browser to Cloudinary first
         (see `createUploadSignature`); this request carries their URLs.
         Rejected with 400: more than two decimal places in a price,
-        `offerPrice` above `price`, or an image URL that isn't https on an
-        allowed image host (the store's Cloudinary account).
+        `offerPrice` above `price`, or an image URL that isn't an https link
+        in its canonical form (no port, credentials or stray characters) to
+        the store's own Cloudinary uploads
+        (`https://res.cloudinary.com/<store cloud>/image/upload/...`).
       requestBody:
         required: true
         content:
@@ -545,6 +547,7 @@ components:
           items:
             type: string
             format: uri
+            maxLength: 2000
 
     Me:
       type: object

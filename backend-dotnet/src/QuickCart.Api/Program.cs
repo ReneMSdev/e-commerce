@@ -37,6 +37,7 @@ builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddScoped<ISellerService, SellerService>();
 builder.Services.AddSingleton(builder.Configuration.GetSection(ProductSettings.SectionName).Get<ProductSettings>() ?? new ProductSettings());
 builder.Services.AddSingleton(builder.Configuration.GetSection(CloudinarySettings.SectionName).Get<CloudinarySettings>() ?? new CloudinarySettings());
+builder.Services.AddSingleton<ImageUrlPolicy>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>

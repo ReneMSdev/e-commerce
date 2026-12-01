@@ -1,14 +1,13 @@
 # Status
 
-_Last verified: 2026-11-30 at 3624135 + uncommitted review follow-ups_
+_Last verified: 2026-12-01 at 04f5a04 + uncommitted Phase 5 changes_
 
-Phases 0–3 are done and Phase 4 (auth) is pre-wired: the .NET API validates
-bearer tokens (Clerk once configured, local development tokens until then) and
-serves `/api/me`; the frontend has sign-in through Clerk or a development
-sign-in menu. Clerk itself isn't configured yet (no keys), so real Clerk
-sign-in is unverified; steps are in `docs/clerk-setup.md`. Cart, addresses,
-orders and seller endpoints still exist only in the mock. Next up: Clerk keys,
-then Phase 5 (see `docs/todo.md`).
+Phases 0–3 and 5 are done, and Phase 4 (auth) is pre-wired: the .NET API now
+serves the whole customer side (catalog, account, cart, addresses, orders with
+server-calculated totals), and the frontend works end to end against it with
+development sign-in. Real Clerk sign-in is unverified until keys exist
+(`docs/clerk-setup.md`). Seller endpoints (Phase 6) still exist only in the
+mock. Next up: Phase 6, seller features (see `docs/todo.md`).
 
 ## Frontend
 
@@ -64,7 +63,14 @@ return 403, so the non-seller path can't be tested against it.
 
 **State:** ASP.NET Core Web API on .NET 10 with EF Core 10 + Npgsql and
 PostgreSQL 17, in `backend-dotnet/` (controllers → services → EF Core).
-Implemented: `GET /api/me` (creates the local user from the token's claims on
+Implemented: the cart (`GET /api/cart`, `PUT /api/cart/items/{id}`; stored
+per user, set-quantity semantics with an upsert, 0 removes, 1–99), addresses
+(`GET`/`POST /api/addresses`; validated, trimmed, oldest first), and orders
+(`GET`/`POST /api/orders`): an order is built from the cart with database
+prices in one transaction that locks the user's row (simultaneous checkouts
+place one order), copies the address and product name/image/price, applies the
+spec's totals rule (`Domain/OrderTotals.cs`), and empties the cart. JSON
+numbers are strict (`"2"` is not a number). Also `GET /api/me` (creates the local user from the token's claims on
 first call, updates name/email/image when they change; `isSeller` from the
 `role` claim), bearer-token auth (Clerk via `Auth:Authority`, or development
 tokens via `Auth:DevSigningKey` in Development/Testing only), a `Seller`
@@ -73,13 +79,15 @@ Also `GET /api/health`, `GET /api/products` (newest first, optional
 `category` filter; an unknown, empty or repeated category is 400), `GET /api/products/{id}`
 (malformed id 400, unknown 404), problem-details errors, CORS for
 http://localhost:3000. Migrations: `InitialCreate` (products, seeded with the 10 products from the
-old dummy data) and `AddUsers` (users, unique on the token subject). Runs with `dotnet run` against
+old dummy data), `AddUsers` (users, unique on the token subject) and
+`AddCartAddressesOrders` (cart_items, addresses, orders with the address copy,
+order_items; check constraints on quantities and `amount = subtotal + tax`). Runs with `dotnet run` against
 `docker compose up -d db`, or fully in containers with `docker compose up`.
 
 | Check | Result | Evidence |
 |---|---|---|
 | Build | passing | `dotnet build`: Build succeeded, warnings as errors (3624135, 2026-11-30) |
-| Tests | passing | `dotnet test`: 36 passed, 0 failed, against Postgres 17 via Testcontainers (uncommitted review follow-ups, 2026-11-30). Auth mutations caught: removing `[Authorize]` (5 fail), removing the email-claim check (1 fails). Earlier: sort order, `:guid` constraint, numeric category, string enums, open CORS |
+| Tests | passing | `dotnet test`: 75 passed, 0 failed, against Postgres 17 via Testcontainers (uncommitted, 2026-12-01). Phase 5 mutations caught: no row lock (simultaneous-checkout test), no address-ownership check, charging list price (3 tests). Earlier: auth and catalog mutations |
 | Independent review | passing | Verifier confirmed all Phase 3 claims at cd6c7d0, no must-fix issues; its follow-ups (strict `category`, teardown order, log noise) are in this change |
 | Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (3624135, 2026-11-30) |
 | Contract | passing | Prism proxy (`prism proxy openapi.yaml http://localhost:5000 --errors`): no response violations for health, list, filtered list, and get-by-id (3624135, 2026-11-30) |
@@ -87,7 +95,7 @@ old dummy data) and `AddUsers` (users, unique on the token subject). Runs with `
 | Frontend on real API | passing | Playwright against a frontend build with `NEXT_PUBLIC_API_URL=http://localhost:5000` on port 3000: 7/7 checks (home and all-products show the 10 seeded products, product page by id, unknown id message, no calls to the mock, no page errors) (3624135, 2026-11-30) |
 
 **Known issues:**
-- Cart, addresses, orders and seller endpoints return 404 until Phases 5–6, so against the real API a signed-in user's cart shows an error when they add an item.
+- Seller endpoints (`/api/seller/...`) return 404 until Phase 6, so against the real API the seller dashboard's lists are empty and adding a product fails.
 - Clerk token validation (`Auth:Authority`, JWKS, `azp`) is configured but untested against a real Clerk instance; the dev-token path shares everything after signature and issuer checks.
 - The container image was verified here with a sandbox-only copy of the Dockerfile that trusts this cloud environment's HTTPS proxy (needed for `dotnet restore` inside `docker build`); the committed Dockerfile is unchanged by that and not yet built anywhere else.
 - On a brand-new database, EF Core logs one "Failed executing DbCommand" while it checks for the migrations table before creating it; harmless.

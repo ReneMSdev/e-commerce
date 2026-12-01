@@ -7,7 +7,6 @@ Each phase is done only when its "done when" check has been run and verified.
 **Phase 4: Auth with Clerk** (pre-wired; needs Clerk keys)
 - [ ] Create the Clerk application and session token template (`docs/clerk-setup.md`), set the keys, and sign in for real
 - [ ] Remove `NEXT_PUBLIC_DEV_TOKEN` once the mock isn't used for signed-in flows
-- [ ] Test isolation before the first test that writes shared data (cart, orders, products): reset the database per test (e.g. Respawn) or per class; product tests assume exactly the 10 seeded products
 - [ ] Clerk-mode test without the network: override JwtBearer with a static OpenID configuration and an RSA key to cover issuer, JWKS and `azp`
 - [ ] Check Clerk's pending-session status (`sts` claim) once real tokens are available; reject pending sessions if present
 - [ ] Clerk mode: add My Orders / Cart links next to `<UserButton/>` (the dev menu has them)
@@ -16,15 +15,10 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Next
 
-**Phase 5: Customer features**
-- [ ] Server-side cart
-- [ ] Addresses
-- [ ] Orders with totals calculated on the server
-- Done when: cart → address → order → My Orders works, with tests for each
-
 **Phase 6: Seller features**
 - [ ] Signed Cloudinary uploads end to end (frontend side is in `lib/uploads.js`, untested against real Cloudinary); remove `NEXT_PUBLIC_FAKE_UPLOADS`
 - [ ] Seller product list and seller orders
+- [ ] Test isolation before the first test that creates products: product tests assume exactly the 10 seeded products (reset per test, e.g. Respawn, or a database per class). Cart, address and order tests are already isolated by using a new user each
 - [ ] Before real product data exists: freeze `SeedData` (edits generate UpdateData/DeleteData migrations that would overwrite sellers' changes) or move demo data to a dev-only seeder
 - [ ] Validate product input strictly (at most 2 decimals, offerPrice ≤ price, 1–4 images) and add matching database CHECK constraints
 - Done when: a seller can add a product with images and it appears in the store
@@ -68,3 +62,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Phase 3 verifier follow-ups: strict `category` (empty/repeated → 400), spec-value test for every product, test teardown order, Npgsql GSS log noise (2026-11-30)
 - [x] Phase 4 pre-wiring: JWT auth (Clerk or dev tokens), `/api/me` with user creation, Seller policy, dev sign-in menu, sign-in guards on cart/checkout/orders/seller area (2026-11-30)
 - [x] Phase 4 review follow-ups: ignore stale account/cart responses after a user switch, clear message on a rejected session, claim-length limits, startup checks (dev key length, `azp` required with Clerk outside Development), Compose bound to localhost (2026-11-30)
+- [x] Phase 5: cart, addresses and orders on the .NET API (server totals, one transaction per checkout), 75 tests; customer journey verified end to end against it (2026-12-01)

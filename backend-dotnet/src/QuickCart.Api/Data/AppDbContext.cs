@@ -9,6 +9,12 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
 
     public DbSet<User> Users => Set<User>();
 
+    public DbSet<CartItem> CartItems => Set<CartItem>();
+
+    public DbSet<Address> Addresses => Set<Address>();
+
+    public DbSet<Order> Orders => Set<Order>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.Entity<Product>(product =>
@@ -31,6 +37,58 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             user.Property(u => u.Name).HasMaxLength(UserLimits.Name);
             user.Property(u => u.Email).HasMaxLength(UserLimits.Email);
             user.Property(u => u.ImageUrl).HasMaxLength(UserLimits.ImageUrl);
+        });
+
+        modelBuilder.Entity<CartItem>(item =>
+        {
+            item.HasKey(i => new { i.UserId, i.ProductId });
+            item.HasOne<User>().WithMany().HasForeignKey(i => i.UserId).OnDelete(DeleteBehavior.Cascade);
+            // A product removed from the store leaves every cart.
+            item.HasOne<Product>().WithMany().HasForeignKey(i => i.ProductId).OnDelete(DeleteBehavior.Cascade);
+            item.ToTable(t => t.HasCheckConstraint("ck_cart_items_quantity", "quantity BETWEEN 1 AND 99"));
+        });
+
+        modelBuilder.Entity<Address>(address =>
+        {
+            address.HasOne<User>().WithMany().HasForeignKey(a => a.UserId).OnDelete(DeleteBehavior.Cascade);
+            address.HasIndex(a => new { a.UserId, a.CreatedAt });
+            address.Property(a => a.FullName).HasMaxLength(AddressLimits.FullName);
+            address.Property(a => a.PhoneNumber).HasMaxLength(AddressLimits.PhoneNumber);
+            address.Property(a => a.PostalCode).HasMaxLength(AddressLimits.PostalCode);
+            address.Property(a => a.Area).HasMaxLength(AddressLimits.Area);
+            address.Property(a => a.City).HasMaxLength(AddressLimits.City);
+            address.Property(a => a.State).HasMaxLength(AddressLimits.State);
+        });
+
+        modelBuilder.Entity<Order>(order =>
+        {
+            order.HasOne<User>().WithMany().HasForeignKey(o => o.UserId).OnDelete(DeleteBehavior.Restrict);
+            order.HasIndex(o => new { o.UserId, o.CreatedAt });
+            order.Property(o => o.Subtotal).HasPrecision(10, 2);
+            order.Property(o => o.Tax).HasPrecision(10, 2);
+            order.Property(o => o.Amount).HasPrecision(10, 2);
+            order.Property(o => o.Status).HasConversion<string>().HasMaxLength(20);
+            order.Property(o => o.PaymentMethod).HasConversion<string>().HasMaxLength(20);
+            order.Property(o => o.PaymentStatus).HasConversion<string>().HasMaxLength(20);
+            order.OwnsOne(o => o.Address, address =>
+            {
+                address.Property(a => a.FullName).HasMaxLength(AddressLimits.FullName);
+                address.Property(a => a.PhoneNumber).HasMaxLength(AddressLimits.PhoneNumber);
+                address.Property(a => a.PostalCode).HasMaxLength(AddressLimits.PostalCode);
+                address.Property(a => a.Area).HasMaxLength(AddressLimits.Area);
+                address.Property(a => a.City).HasMaxLength(AddressLimits.City);
+                address.Property(a => a.State).HasMaxLength(AddressLimits.State);
+            });
+            order.HasMany(o => o.Items).WithOne().HasForeignKey(i => i.OrderId).OnDelete(DeleteBehavior.Cascade);
+            order.ToTable(t => t.HasCheckConstraint("ck_orders_amount", "amount = subtotal + tax"));
+        });
+
+        modelBuilder.Entity<OrderItem>(item =>
+        {
+            item.Property(i => i.Name).HasMaxLength(200);
+            item.Property(i => i.Image).HasMaxLength(2000);
+            item.Property(i => i.UnitPrice).HasPrecision(10, 2);
+            item.ToTable("order_items", t => t.HasCheckConstraint("ck_order_items_quantity", "quantity BETWEEN 1 AND 99"));
         });
     }
 }

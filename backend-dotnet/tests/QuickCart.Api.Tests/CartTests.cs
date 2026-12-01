@@ -1,0 +1,125 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+
+namespace QuickCart.Api.Tests;
+
+/// <summary>getCart and setCartItem.</summary>
+[Collection(SharedApi.Name)]
+public class CartTests(ApiFactory factory)
+{
+    private static async Task<List<(string ProductId, int Quantity)>> Items(HttpResponseMessage response) =>
+        (await response.Json()).GetProperty("items").EnumerateArray()
+            .Select(i => (i.GetProperty("productId").GetString()!, i.GetProperty("quantity").GetInt32()))
+            .ToList();
+
+    [Fact]
+    public async Task Cart_requires_sign_in()
+    {
+        var client = factory.CreateClient();
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/cart")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.SetCartItem(TestUsers.AirPodsId, 1)).StatusCode);
+    }
+
+    [Fact]
+    public async Task New_user_has_an_empty_cart()
+    {
+        var response = await factory.NewUserClient().GetAsync("/api/cart");
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(await Items(response));
+    }
+
+    [Fact]
+    public async Task Set_adds_replaces_and_removes_items_in_order_added()
+    {
+        var client = factory.NewUserClient();
+
+        await client.SetCartItem(TestUsers.CanonId, 1);
+        await client.SetCartItem(TestUsers.AirPodsId, 2);
+        var replaced = await client.SetCartItem(TestUsers.CanonId, 5);
+        Assert.Equal([(TestUsers.CanonId, 5), (TestUsers.AirPodsId, 2)], await Items(replaced));
+
+        var removed = await client.SetCartItem(TestUsers.CanonId, 0);
+        Assert.Equal(HttpStatusCode.OK, removed.StatusCode);
+        Assert.Equal([(TestUsers.AirPodsId, 2)], await Items(removed));
+        Assert.Equal([(TestUsers.AirPodsId, 2)], await Items(await client.GetAsync("/api/cart")));
+    }
+
+    [Fact]
+    public async Task Removing_an_item_not_in_the_cart_is_fine()
+    {
+        var response = await factory.NewUserClient().SetCartItem(TestUsers.GarminId, 0);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Empty(await Items(response));
+    }
+
+    [Fact]
+    public async Task Carts_are_per_user()
+    {
+        var alice = factory.NewUserClient();
+        var bob = factory.NewUserClient();
+
+        await alice.SetCartItem(TestUsers.AirPodsId, 3);
+
+        Assert.Empty(await Items(await bob.GetAsync("/api/cart")));
+    }
+
+    [Fact]
+    public async Task Unknown_product_is_404()
+    {
+        var response = await factory.NewUserClient().SetCartItem("00000000-0000-4000-8000-000000000000", 1);
+
+        Assert.Equal(HttpStatusCode.NotFound, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+    }
+
+    [Theory]
+    [InlineData("""{"quantity":-1}""")]
+    [InlineData("""{"quantity":100}""")]
+    [InlineData("""{"quantity":1.5}""")]
+    [InlineData("""{"quantity":"2"}""")]
+    [InlineData("""{}""")]
+    public async Task Invalid_quantity_is_400_and_changes_nothing(string body)
+    {
+        var client = factory.NewUserClient();
+        await client.SetCartItem(TestUsers.AirPodsId, 2);
+
+        var response = await client.PutAsync($"/api/cart/items/{TestUsers.AirPodsId}", new StringContent(body, Encoding.UTF8, "application/json"));
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("application/problem+json", response.Content.Headers.ContentType?.MediaType);
+        Assert.Equal([(TestUsers.AirPodsId, 2)], await Items(await client.GetAsync("/api/cart")));
+    }
+
+    [Fact]
+    public async Task Malformed_product_id_is_400()
+    {
+        var response = await factory.NewUserClient().SetCartItem("not-a-uuid", 1);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task Concurrent_sets_of_the_same_new_item_leave_one_line()
+    {
+        var client = factory.NewUserClient();
+
+        var responses = await Task.WhenAll(Enumerable.Range(1, 8).Select(q => client.SetCartItem(TestUsers.AirPodsId, q)));
+
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var items = await Items(await client.GetAsync("/api/cart"));
+        Assert.Single(items);
+        Assert.InRange(items[0].Quantity, 1, 8);
+    }
+
+    [Fact]
+    public async Task Max_quantity_99_is_allowed()
+    {
+        var response = await factory.NewUserClient().SetCartItem(TestUsers.AirPodsId, 99);
+
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal([(TestUsers.AirPodsId, 99)], await Items(response));
+    }
+}

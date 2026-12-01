@@ -28,6 +28,8 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 
 - Responses match the spec's schemas exactly (camelCase, enums as names, money as `decimal` with `numeric(10,2)` columns). Errors are problem details: use `NotFound()`, `ValidationProblem(...)`, never ad-hoc error JSON.
 - Path IDs bind as `Guid` without a route constraint, so malformed IDs are 400 (spec rule), not 404.
+- Request DTOs use data annotations (`[Required]`, `[Range]`, `[StringLength]`) with nullable properties, so missing fields are 400s rather than default values. JSON numbers are strict.
+- Money: compute order totals only with `Domain/OrderTotals.Calculate` (the spec's rule); prices always come from the database, never the request.
 - Tables and columns are snake_case (EFCore.NamingConventions). Plain Postgres features only.
 - Config: `ConnectionStrings:Default`, `Cors:AllowedOrigins`, `Database:MigrateOnStartup` (true in Development and Compose; deployed environments migrate separately). The dev database password in `appsettings.Development.json` and `docker-compose.yml` is for the local container only.
 - Auth: `Auth:Authority` (Clerk issuer) validates Clerk session tokens; without it, `Auth:DevSigningKey` validates locally signed tokens (Development and Testing only; startup fails otherwise) and `POST /api/dev/token` (Development only, not in the spec) issues them for a demo customer or seller. Protected endpoints use `[Authorize]`; seller endpoints use `[Authorize(Policy = Policies.Seller)]`. The role comes from the token's `role` claim and isn't stored. Clerk steps: `docs/clerk-setup.md`.

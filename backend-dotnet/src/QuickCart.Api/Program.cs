@@ -9,8 +9,12 @@ var builder = WebApplication.CreateBuilder(args);
 builder.Services
     .AddControllers()
     .AddJsonOptions(options =>
+    {
         // Enums as their names ("Earphone"), as the spec defines them.
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false)));
+        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter(allowIntegerValues: false));
+        // Numbers must be JSON numbers: ASP.NET's web defaults would also accept "2".
+        options.JsonSerializerOptions.NumberHandling = JsonNumberHandling.Strict;
+    });
 
 // Errors as RFC 9457 problem details (application/problem+json).
 builder.Services.AddProblemDetails();
@@ -25,6 +29,9 @@ builder.AddQuickCartAuth();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddScoped<IProductService, ProductService>();
 builder.Services.AddScoped<IUserService, UserService>();
+builder.Services.AddScoped<ICartService, CartService>();
+builder.Services.AddScoped<IAddressService, AddressService>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
 builder.Services.AddCors(options =>

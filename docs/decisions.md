@@ -157,3 +157,21 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** A browser-local cart merged into the account at sign-in.
 **Why:** Simpler and matches the API (the cart is per account). A local cart can be added later without API changes.
 
+## 2026-12-01: Checkout in one locked transaction
+
+**Decision:** `POST /api/orders` runs in a transaction that first locks the user's row (`SELECT ... FOR UPDATE`), then reads the address and cart, prices the items from the database, inserts the order and empties the cart.
+**Alternatives:** Serializable isolation with retries; an idempotency key from the client.
+**Why:** Without the lock, a double-click or two tabs placed two orders from one cart (a test reproduces this when the lock is removed). The row lock is plain Postgres, needs no retry logic, and only serializes one user's own checkouts.
+
+## 2026-12-01: Orders keep copies of the address and products
+
+**Decision:** Orders store the delivery address and each item's product ID, name, first image and unit price as they were at checkout. Order items have no foreign key to products.
+**Alternatives:** Reference the saved address and the live product.
+**Why:** Editing or deleting an address or product later must not change what a past order shows or what it cost.
+
+## 2026-12-01: Strict JSON numbers
+
+**Decision:** The API's JSON settings use `JsonNumberHandling.Strict`.
+**Alternatives:** ASP.NET's web default, which also reads numbers sent as strings (`"2"`).
+**Why:** The spec types quantities and prices as numbers; accepting strings would let clients drift from the contract unnoticed (a test caught the default accepting `{"quantity":"2"}`).
+

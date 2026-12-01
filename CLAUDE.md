@@ -1,9 +1,9 @@
 # QuickCart
 
 E-commerce storefront and seller dashboard for electronics. A portfolio project:
-a Next.js frontend talking to an ASP.NET Core backend (Postgres; Clerk auth and
-Azure hosting planned) through a shared OpenAPI contract, with a Java (Spring
-Boot) version of the same API later.
+a Next.js frontend talking to an ASP.NET Core backend (Postgres; Clerk auth
+pre-wired; Azure hosting planned) through a shared OpenAPI contract, with a Java
+(Spring Boot) version of the same API later.
 
 ## Layout
 

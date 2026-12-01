@@ -30,11 +30,14 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 - Path IDs bind as `Guid` without a route constraint, so malformed IDs are 400 (spec rule), not 404.
 - Request DTOs use data annotations (`[Required]`, `[Range]`, `[StringLength]`) with nullable properties, so missing fields are 400s rather than default values. JSON numbers are strict.
 - Money: compute order totals only with `Domain/OrderTotals.Calculate` (the spec's rule); prices always come from the database, never the request.
+- Anything that reads or changes a user's cart and must stay consistent with checkout runs in a transaction and takes `UserLock.AcquireAsync` first.
+- Text input that ends up in Postgres gets `[NoControlCharacters]` (NUL can't be stored). New timestamps come from `clock.GetUtcNowForDatabase()` so responses match what's stored.
+- Validation error keys are camelCase JSON names (`SystemTextJsonValidationMetadataProvider`).
 - Tables and columns are snake_case (EFCore.NamingConventions). Plain Postgres features only.
 - Config: `ConnectionStrings:Default`, `Cors:AllowedOrigins`, `Database:MigrateOnStartup` (true in Development and Compose; deployed environments migrate separately). The dev database password in `appsettings.Development.json` and `docker-compose.yml` is for the local container only.
 - Auth: `Auth:Authority` (Clerk issuer) validates Clerk session tokens; without it, `Auth:DevSigningKey` validates locally signed tokens (Development and Testing only; startup fails otherwise) and `POST /api/dev/token` (Development only, not in the spec) issues them for a demo customer or seller. Protected endpoints use `[Authorize]`; seller endpoints use `[Authorize(Policy = Policies.Seller)]`. The role comes from the token's `role` claim and isn't stored. Clerk steps: `docs/clerk-setup.md`.
 - Users are created on first authenticated request (`IUserService.GetOrCreateAsync`), keyed by the token's `sub`.
-- Uploads: `Cloudinary:CloudName/ApiKey/ApiSecret` (steps: `docs/cloudinary-setup.md`); `Products:AllowedImageHosts` lists the hosts product images may use.
+- Uploads: `Cloudinary:CloudName/ApiKey/ApiSecret` (steps: `docs/cloudinary-setup.md`). Product image URLs are checked only by `ImageUrlPolicy` (canonical https, ≤ 2000 characters, hosts in `Products:AllowedImageHosts`, and on `res.cloudinary.com` only the store's own `/<cloud>/image/upload/` path).
 - `Data/SeedData.cs` is frozen (it's migration history); don't edit it.
 - Tests that create products go in the `SellerApi` collection (own database); the shared `SharedApi` database must keep exactly the 10 seeded products.
 - Tests are integration tests through `WebApplicationFactory` against real Postgres; add one per spec behavior. `ApiFactory.Tokens` issues test tokens; use a fresh `sub` per test so tests don't share users.

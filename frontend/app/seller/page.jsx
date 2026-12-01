@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { assets } from "@/assets/assets";
 import Image from "next/image";
 import { api } from "@/lib/api";
-import { uploadImage } from "@/lib/uploads";
+import { fakeUploads, uploadImage } from "@/lib/uploads";
 import toast from "react-hot-toast";
 
 const AddProduct = () => {
@@ -43,7 +43,8 @@ const AddProduct = () => {
     setSaving(true);
     try {
       // Upload straight to Cloudinary, then save the product with the URLs.
-      const signature = await api.createUploadSignature();
+      // Fake-upload mode (testing without Cloudinary) needs no signature.
+      const signature = fakeUploads ? null : await api.createUploadSignature();
       const imageUrls = await Promise.all(images.map((file) => uploadImage(file, signature)));
       await api.createProduct({
         name: name.trim(),

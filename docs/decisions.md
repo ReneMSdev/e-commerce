@@ -175,3 +175,27 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** ASP.NET's web default, which also reads numbers sent as strings (`"2"`).
 **Why:** The spec types quantities and prices as numbers; accepting strings would let clients drift from the contract unnoticed (a test caught the default accepting `{"quantity":"2"}`).
 
+## 2026-12-01: Products belong to sellers; order items remember the seller
+
+**Decision:** Products have a nullable `seller_id` (null for the starter catalog). Order items copy the product's seller at checkout, and seller orders are the whole orders that contain at least one of their items.
+**Alternatives:** Join order items to live products to find the seller.
+**Why:** Order items keep no foreign key to products, so a later product change or removal must not move orders between sellers or hide them.
+
+## 2026-12-01: Product images limited to allowed hosts
+
+**Decision:** Product image URLs must be https on a configured host list (`Products:AllowedImageHosts`): `res.cloudinary.com` everywhere, plus `raw.githubusercontent.com` in Development for the starter catalog and fake uploads.
+**Alternatives:** Accept any URL.
+**Why:** Arbitrary URLs would let a seller point the store at any server (tracking, broken or hostile images), and Next.js only renders images from hosts listed in `next.config.mjs` anyway.
+
+## 2026-12-01: Upload signature returns 503 when Cloudinary isn't configured
+
+**Decision:** Added a 503 problem response to `createUploadSignature` in the spec; the API returns it when Cloudinary settings are missing. In fake-upload mode the frontend skips the signature call.
+**Alternatives:** 500; signing with placeholder values.
+**Why:** It's a configuration state, not a bug, and a clear 503 tells the developer exactly what's missing.
+
+## 2026-12-01: Seller tests use their own database
+
+**Decision:** Tests that create products run in a separate xUnit collection with its own API and Postgres container (`SellerApiFactory`).
+**Alternatives:** Reset the shared database between tests (Respawn).
+**Why:** Simplest way to keep the catalog tests' "exactly 10 products" assumption true; one extra container adds about a second.
+

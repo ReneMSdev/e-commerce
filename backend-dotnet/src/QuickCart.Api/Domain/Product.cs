@@ -4,6 +4,9 @@ public class Product
 {
     public Guid Id { get; set; }
 
+    /// <summary>The user who listed it. Null for the starter catalog.</summary>
+    public Guid? SellerId { get; set; }
+
     public required string Name { get; set; }
 
     public required string Description { get; set; }
@@ -20,4 +23,14 @@ public class Product
     public required string[] Images { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
+}
+
+/// <summary>Limits from ProductInput in the spec.</summary>
+public static class ProductLimits
+{
+    public const int Name = 200;
+    public const int Description = 5000;
+    public const int MinImages = 1;
+    public const int MaxImages = 4;
+    public const decimal MaxPrice = 99_999_999.99m;
 }

@@ -311,6 +311,9 @@ paths:
       description: |
         Images are uploaded straight from the browser to Cloudinary first
         (see `createUploadSignature`); this request carries their URLs.
+        Rejected with 400: more than two decimal places in a price,
+        `offerPrice` above `price`, or an image URL that isn't https on an
+        allowed image host (the store's Cloudinary account).
       requestBody:
         required: true
         content:
@@ -382,6 +385,12 @@ paths:
           $ref: "#/components/responses/Unauthorized"
         "403":
           $ref: "#/components/responses/Forbidden"
+        "503":
+          description: Image uploads aren't configured on this server.
+          content:
+            application/problem+json:
+              schema:
+                $ref: "#/components/schemas/ProblemDetails"
 
 security:
   - bearerAuth: []
@@ -525,6 +534,7 @@ components:
           $ref: "#/components/schemas/Category"
         price:
           $ref: "#/components/schemas/Money"
+          maximum: 99999999.99
         offerPrice:
           $ref: "#/components/schemas/Money"
           description: Must not be above `price` (checked by the backend).

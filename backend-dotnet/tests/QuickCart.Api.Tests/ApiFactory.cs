@@ -38,6 +38,12 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         builder.UseSetting("Database:MigrateOnStartup", "true");
         builder.UseSetting("Cors:AllowedOrigins:0", AllowedOrigin);
         builder.UseSetting("Auth:DevSigningKey", SigningKey);
+        ConfigureSettings(builder);
+    }
+
+    /// <summary>Extra settings for subclasses.</summary>
+    protected virtual void ConfigureSettings(IWebHostBuilder builder)
+    {
     }
 
     /// <summary>A client that sends the given bearer token.</summary>
@@ -59,4 +65,29 @@ public sealed class DevelopmentApiFactory : ApiFactory
 public sealed class SharedApi : ICollectionFixture<ApiFactory>
 {
     public const string Name = "api";
+}
+
+/// <summary>
+/// A separate API and database for tests that create products, so the shared
+/// catalog tests keep exactly the 10 seeded products. Cloudinary is configured
+/// with test values.
+/// </summary>
+public sealed class SellerApiFactory : ApiFactory
+{
+    public const string CloudName = "test-cloud";
+    public const string CloudinaryKey = "123456789012345";
+    public const string CloudinarySecret = "test-secret-abc";
+
+    protected override void ConfigureSettings(IWebHostBuilder builder)
+    {
+        builder.UseSetting("Cloudinary:CloudName", CloudName);
+        builder.UseSetting("Cloudinary:ApiKey", CloudinaryKey);
+        builder.UseSetting("Cloudinary:ApiSecret", CloudinarySecret);
+    }
+}
+
+[CollectionDefinition(Name)]
+public sealed class SellerApi : ICollectionFixture<SellerApiFactory>
+{
+    public const string Name = "seller-api";
 }

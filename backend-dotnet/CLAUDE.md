@@ -34,4 +34,7 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 - Config: `ConnectionStrings:Default`, `Cors:AllowedOrigins`, `Database:MigrateOnStartup` (true in Development and Compose; deployed environments migrate separately). The dev database password in `appsettings.Development.json` and `docker-compose.yml` is for the local container only.
 - Auth: `Auth:Authority` (Clerk issuer) validates Clerk session tokens; without it, `Auth:DevSigningKey` validates locally signed tokens (Development and Testing only; startup fails otherwise) and `POST /api/dev/token` (Development only, not in the spec) issues them for a demo customer or seller. Protected endpoints use `[Authorize]`; seller endpoints use `[Authorize(Policy = Policies.Seller)]`. The role comes from the token's `role` claim and isn't stored. Clerk steps: `docs/clerk-setup.md`.
 - Users are created on first authenticated request (`IUserService.GetOrCreateAsync`), keyed by the token's `sub`.
+- Uploads: `Cloudinary:CloudName/ApiKey/ApiSecret` (steps: `docs/cloudinary-setup.md`); `Products:AllowedImageHosts` lists the hosts product images may use.
+- `Data/SeedData.cs` is frozen (it's migration history); don't edit it.
+- Tests that create products go in the `SellerApi` collection (own database); the shared `SharedApi` database must keep exactly the 10 seeded products.
 - Tests are integration tests through `WebApplicationFactory` against real Postgres; add one per spec behavior. `ApiFactory.Tokens` issues test tokens; use a fresh `sub` per test so tests don't share users.

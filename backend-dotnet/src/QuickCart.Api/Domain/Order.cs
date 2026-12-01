@@ -40,6 +40,9 @@ public class OrderItem
     /// <summary>Not a foreign key: the order keeps its copy if the product is later removed.</summary>
     public Guid ProductId { get; set; }
 
+    /// <summary>The product's seller at checkout (null for the starter catalog); drives seller order lists.</summary>
+    public Guid? SellerId { get; set; }
+
     public required string Name { get; set; }
 
     public required string Image { get; set; }

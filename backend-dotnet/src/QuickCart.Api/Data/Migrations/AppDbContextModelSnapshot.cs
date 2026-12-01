@@ -207,6 +207,10 @@ namespace QuickCart.Api.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("quantity");
 
+                    b.Property<Guid?>("SellerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_id");
+
                     b.Property<decimal>("UnitPrice")
                         .HasPrecision(10, 2)
                         .HasColumnType("numeric(10,2)")
@@ -217,6 +221,9 @@ namespace QuickCart.Api.Data.Migrations
 
                     b.HasIndex("OrderId")
                         .HasDatabaseName("ix_order_items_order_id");
+
+                    b.HasIndex("SellerId")
+                        .HasDatabaseName("ix_order_items_seller_id");
 
                     b.ToTable("order_items", null, t =>
                         {
@@ -268,6 +275,10 @@ namespace QuickCart.Api.Data.Migrations
                         .HasColumnType("numeric(10,2)")
                         .HasColumnName("price");
 
+                    b.Property<Guid?>("SellerId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("seller_id");
+
                     b.HasKey("Id")
                         .HasName("pk_products");
 
@@ -277,7 +288,15 @@ namespace QuickCart.Api.Data.Migrations
                     b.HasIndex("CreatedAt")
                         .HasDatabaseName("ix_products_created_at");
 
-                    b.ToTable("products", (string)null);
+                    b.HasIndex("SellerId", "CreatedAt")
+                        .HasDatabaseName("ix_products_seller_id_created_at");
+
+                    b.ToTable("products", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_products_images", "cardinality(images) BETWEEN 1 AND 4");
+
+                            t.HasCheckConstraint("ck_products_prices", "price >= 0 AND offer_price >= 0 AND offer_price <= price");
+                        });
 
                     b.HasData(
                         new
@@ -539,6 +558,15 @@ namespace QuickCart.Api.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_order_items_orders_order_id");
+                });
+
+            modelBuilder.Entity("QuickCart.Api.Domain.Product", b =>
+                {
+                    b.HasOne("QuickCart.Api.Domain.User", null)
+                        .WithMany()
+                        .HasForeignKey("SellerId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_products_users_seller_id");
                 });
 
             modelBuilder.Entity("QuickCart.Api.Domain.Order", b =>

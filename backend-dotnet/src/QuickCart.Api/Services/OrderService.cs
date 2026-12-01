@@ -56,6 +56,7 @@ public class OrderService(AppDbContext db, TimeProvider clock) : IOrderService
             .Join(db.Products, item => item.ProductId, product => product.Id, (item, product) => new
             {
                 product.Id,
+                product.SellerId,
                 product.Name,
                 product.Images,
                 product.OfferPrice,
@@ -76,6 +77,7 @@ public class OrderService(AppDbContext db, TimeProvider clock) : IOrderService
             {
                 Id = Guid.NewGuid(),
                 ProductId = line.Id,
+                SellerId = line.SellerId,
                 Name = line.Name,
                 Image = line.Images[0],
                 UnitPrice = line.OfferPrice,

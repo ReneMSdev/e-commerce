@@ -1,13 +1,15 @@
 # Status
 
-_Last verified: 2026-12-01 at 99978d7_
+_Last verified: 2026-12-01 at 5b4a1af + uncommitted Phase 6 changes_
 
-Phases 0–3 and 5 are done, and Phase 4 (auth) is pre-wired: the .NET API now
-serves the whole customer side (catalog, account, cart, addresses, orders with
-server-calculated totals), and the frontend works end to end against it with
-development sign-in. Real Clerk sign-in is unverified until keys exist
-(`docs/clerk-setup.md`). Seller endpoints (Phase 6) still exist only in the
-mock. Next up: Phase 6, seller features (see `docs/todo.md`).
+Phases 0–3, 5 and 6 are done, and Phase 4 (auth) is pre-wired. The .NET API
+now implements every operation in the spec: catalog, account, cart,
+addresses, orders, and the seller dashboard (list and add products, seller
+orders, upload signatures). The frontend works end to end against it with
+development sign-in. Unverified until keys exist: real Clerk sign-in
+(`docs/clerk-setup.md`) and real Cloudinary uploads
+(`docs/cloudinary-setup.md`). Next up: Phase 7, deploying to Azure (see
+`docs/todo.md`).
 
 ## Frontend
 
@@ -63,7 +65,15 @@ return 403, so the non-seller path can't be tested against it.
 
 **State:** ASP.NET Core Web API on .NET 10 with EF Core 10 + Npgsql and
 PostgreSQL 17, in `backend-dotnet/` (controllers → services → EF Core).
-Implemented: the cart (`GET /api/cart`, `PUT /api/cart/items/{id}`; stored
+Implemented: seller endpoints under the `Seller` policy: `GET/POST
+/api/seller/products` (products belong to the seller who adds them; input
+validated per the spec: exact category, prices ≥ 0 with at most two decimals,
+offer ≤ price, 1–4 https images on an allowed host), `GET /api/seller/orders`
+(whole orders that contain the seller's products; order items record the
+seller at checkout), and `POST /api/seller/uploads/signature` (Cloudinary
+signed-upload parameters; 503 when Cloudinary isn't configured). Products
+have database checks for prices and image count. The starter catalog has no
+seller, and `SeedData` is frozen. Also the cart (`GET /api/cart`, `PUT /api/cart/items/{id}`; stored
 per user, set-quantity semantics with an upsert, 0 removes, 1–99), addresses
 (`GET`/`POST /api/addresses`; validated, trimmed, oldest first), and orders
 (`GET`/`POST /api/orders`): an order is built from the cart with database
@@ -81,13 +91,15 @@ Also `GET /api/health`, `GET /api/products` (newest first, optional
 http://localhost:3000. Migrations: `InitialCreate` (products, seeded with the 10 products from the
 old dummy data), `AddUsers` (users, unique on the token subject) and
 `AddCartAddressesOrders` (cart_items, addresses, orders with the address copy,
-order_items; check constraints on quantities and `amount = subtotal + tax`). Runs with `dotnet run` against
+order_items; check constraints on quantities and `amount = subtotal + tax`)
+and `AddSellers` (seller on products and order items, product price and image
+checks; it also rewrites the 10 seed rows' new `seller_id` to null, a no-op). Runs with `dotnet run` against
 `docker compose up -d db`, or fully in containers with `docker compose up`.
 
 | Check | Result | Evidence |
 |---|---|---|
 | Build | passing | `dotnet build`: Build succeeded, warnings as errors (3624135, 2026-11-30) |
-| Tests | passing | `dotnet test`: 75 passed, 0 failed, against Postgres 17 via Testcontainers (99978d7, 2026-12-01). Phase 5 mutations caught: no row lock (simultaneous-checkout test), no address-ownership check, charging list price (3 tests). Earlier: auth and catalog mutations |
+| Tests | passing | `dotnet test`: 100 passed, 0 failed (uncommitted, 2026-12-01). Seller tests run against their own API and database so the catalog tests keep exactly 10 products. Phase 6 mutations caught: no Seller policy (4 tests), sellers seeing all orders, no image-host check (2 tests). Earlier: Phase 5, auth and catalog mutations |
 | Independent review | passing | Verifier confirmed all Phase 3 claims at cd6c7d0, no must-fix issues; its follow-ups (strict `category`, teardown order, log noise) are in this change |
 | Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (3624135, 2026-11-30) |
 | Contract | passing | Prism proxy (`prism proxy openapi.yaml http://localhost:5000 --errors`): no response violations for health, list, filtered list, and get-by-id (3624135, 2026-11-30) |
@@ -95,7 +107,7 @@ order_items; check constraints on quantities and `amount = subtotal + tax`). Run
 | Frontend on real API | passing | Playwright against a frontend build with `NEXT_PUBLIC_API_URL=http://localhost:5000` on port 3000: 7/7 checks (home and all-products show the 10 seeded products, product page by id, unknown id message, no calls to the mock, no page errors) (3624135, 2026-11-30) |
 
 **Known issues:**
-- Seller endpoints (`/api/seller/...`) return 404 until Phase 6, so against the real API the seller dashboard's lists are empty and adding a product fails.
+- Real Cloudinary uploads are untested (no account yet); the signature is checked against an independent recomputation of Cloudinary's scheme, and browser tests use fake uploads.
 - Clerk token validation (`Auth:Authority`, JWKS, `azp`) is configured but untested against a real Clerk instance; the dev-token path shares everything after signature and issuer checks.
 - The container image was verified here with a sandbox-only copy of the Dockerfile that trusts this cloud environment's HTTPS proxy (needed for `dotnet restore` inside `docker build`); the committed Dockerfile is unchanged by that and not yet built anywhere else.
 - On a brand-new database, EF Core logs one "Failed executing DbCommand" while it checks for the migrations table before creating it; harmless.

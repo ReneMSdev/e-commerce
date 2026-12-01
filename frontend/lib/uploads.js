@@ -7,7 +7,7 @@ const PLACEHOLDER_IMAGE =
 // For testing against the mock server only: the mock's signature isn't valid
 // at Cloudinary, so with NEXT_PUBLIC_FAKE_UPLOADS=true each file "uploads" to
 // a placeholder image URL instead.
-const fakeUploads = process.env.NEXT_PUBLIC_FAKE_UPLOADS === "true";
+export const fakeUploads = process.env.NEXT_PUBLIC_FAKE_UPLOADS === "true";
 
 export async function uploadImage(file, signature) {
   if (fakeUploads) return PLACEHOLDER_IMAGE;

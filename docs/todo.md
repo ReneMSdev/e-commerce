@@ -11,17 +11,13 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Check Clerk's pending-session status (`sts` claim) once real tokens are available; reject pending sessions if present
 - [ ] Clerk mode: add My Orders / Cart links next to `<UserButton/>` (the dev menu has them)
 - [ ] Clerk mode: show an error instead of a spinner on seller/orders pages if Clerk fails to load
-- Done when: real Clerk sign-in works end to end and only sellers reach seller endpoints (policy is in place and tested; the endpoints arrive in Phase 6)
+- Done when: real Clerk sign-in works end to end (everything else is in place: only sellers reach seller endpoints, tested over HTTP as 401 signed out / 403 customer / 200 seller)
 
 ## Next
 
-**Phase 6: Seller features**
-- [ ] Signed Cloudinary uploads end to end (frontend side is in `lib/uploads.js`, untested against real Cloudinary); remove `NEXT_PUBLIC_FAKE_UPLOADS`
-- [ ] Seller product list and seller orders
-- [ ] Test isolation before the first test that creates products: product tests assume exactly the 10 seeded products (reset per test, e.g. Respawn, or a database per class). Cart, address and order tests are already isolated by using a new user each
-- [ ] Before real product data exists: freeze `SeedData` (edits generate UpdateData/DeleteData migrations that would overwrite sellers' changes) or move demo data to a dev-only seeder
-- [ ] Validate product input strictly (at most 2 decimals, offerPrice ≤ price, 1–4 images) and add matching database CHECK constraints
-- Done when: a seller can add a product with images and it appears in the store
+**Phase 6: Seller features** (done except real Cloudinary)
+- [ ] Set up Cloudinary (`docs/cloudinary-setup.md`) and add a product with a real image upload; then remove `NEXT_PUBLIC_FAKE_UPLOADS`
+- [ ] Seller product editing and removal (not in the spec yet; spec first)
 
 **Phase 7: Deploy to Azure**
 - [ ] One resource group; budget alert at $5
@@ -63,3 +59,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Phase 4 review follow-ups: ignore stale account/cart responses after a user switch, clear message on a rejected session, claim-length limits, startup checks (dev key length, `azp` required with Clerk outside Development), Compose bound to localhost (2026-11-30)
 - [x] Phase 5: cart, addresses and orders on the .NET API (server totals, one transaction per checkout), 75 tests; customer journey verified end to end against it (2026-12-01)
 - [x] Root README (architecture, how to run) and a real `frontend/README.md` (2026-12-01)
+- [x] Phase 6: seller products, seller orders and Cloudinary upload signatures on the .NET API (Seller policy, spec-exact validation, DB checks), 100 tests; seller journey verified end to end with fake uploads (2026-12-01)

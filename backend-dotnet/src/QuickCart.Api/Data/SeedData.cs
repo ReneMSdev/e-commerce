@@ -8,6 +8,10 @@ namespace QuickCart.Api.Data;
 /// IDs are fixed so links stay stable; the first two match the examples in
 /// api-spec/openapi.yaml. "Garmin Venu 2" is filed under Watch (the dummy
 /// data had it under Earphone).
+///
+/// FROZEN: this is migration history. Editing it makes the next migration
+/// update or delete these rows in every database, overwriting whatever
+/// sellers have changed since. Add new demo data another way.
 /// </summary>
 public static class SeedData
 {

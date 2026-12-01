@@ -19,8 +19,15 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     {
         modelBuilder.Entity<Product>(product =>
         {
-            product.Property(p => p.Name).HasMaxLength(200);
-            product.Property(p => p.Description).HasMaxLength(5000);
+            product.Property(p => p.Name).HasMaxLength(ProductLimits.Name);
+            product.Property(p => p.Description).HasMaxLength(ProductLimits.Description);
+            product.HasOne<User>().WithMany().HasForeignKey(p => p.SellerId).OnDelete(DeleteBehavior.Restrict);
+            product.HasIndex(p => new { p.SellerId, p.CreatedAt });
+            product.ToTable(t =>
+            {
+                t.HasCheckConstraint("ck_products_prices", "price >= 0 AND offer_price >= 0 AND offer_price <= price");
+                t.HasCheckConstraint("ck_products_images", "cardinality(images) BETWEEN 1 AND 4");
+            });
             // Stored as text so the database stays readable and enum order doesn't matter.
             product.Property(p => p.Category).HasConversion<string>().HasMaxLength(30);
             product.Property(p => p.Price).HasPrecision(10, 2);
@@ -88,6 +95,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             item.Property(i => i.Name).HasMaxLength(200);
             item.Property(i => i.Image).HasMaxLength(2000);
             item.Property(i => i.UnitPrice).HasPrecision(10, 2);
+            item.HasIndex(i => i.SellerId);
             item.ToTable("order_items", t => t.HasCheckConstraint("ck_order_items_quantity", "quantity BETWEEN 1 AND 99"));
         });
     }

@@ -38,7 +38,6 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Phase 8: Java (Spring Boot) backend implementing the same spec and schema; frontend works unchanged against it
 - [ ] Optional UI toggle to switch between the .NET and Java APIs
 - [ ] Note the end date of Azure's 12-month free Postgres offer; then keep paying, move to Supabase/Neon, or mock the DB
-- [ ] Replace boilerplate `frontend/README.md` and add a root project README
 - [ ] Migrate `npm run lint` from deprecated `next lint` to the ESLint CLI (needed before Next 16)
 - [ ] Change page title from "QuickCart - GreatStack" template text
 
@@ -63,3 +62,4 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Phase 4 pre-wiring: JWT auth (Clerk or dev tokens), `/api/me` with user creation, Seller policy, dev sign-in menu, sign-in guards on cart/checkout/orders/seller area (2026-11-30)
 - [x] Phase 4 review follow-ups: ignore stale account/cart responses after a user switch, clear message on a rejected session, claim-length limits, startup checks (dev key length, `azp` required with Clerk outside Development), Compose bound to localhost (2026-11-30)
 - [x] Phase 5: cart, addresses and orders on the .NET API (server totals, one transaction per checkout), 75 tests; customer journey verified end to end against it (2026-12-01)
+- [x] Root README (architecture, how to run) and a real `frontend/README.md` (2026-12-01)

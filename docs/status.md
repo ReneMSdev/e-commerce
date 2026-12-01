@@ -1,6 +1,6 @@
 # Status
 
-_Last verified: 2026-12-01 at 04f5a04 + uncommitted Phase 5 changes_
+_Last verified: 2026-12-01 at 99978d7_
 
 Phases 0–3 and 5 are done, and Phase 4 (auth) is pre-wired: the .NET API now
 serves the whole customer side (catalog, account, cart, addresses, orders with
@@ -31,7 +31,7 @@ orders; the seller area shows only for sellers.
 | Against mock API | passing | Playwright scripts (not in the repo) against a production build + Prism: 24/24 flow checks across every page (browse, add to cart, quantity, remove, place order, add address, my orders, seller list/orders/add product), 0 console errors; 19/19 regression checks for the verifier's findings (quantity box, quick clicks, add before cart loads, product page by id and bad id, Buy now on failure, non-JSON errors, unavailable products, cent-accurate totals) (3624135, 2026-11-30) |
 | Dev sign-in against .NET API | passing | Playwright, frontend with `NEXT_PUBLIC_DEV_AUTH=true` + `dotnet run` API + Postgres: 18/18 (signed-out guards on cart, orders, seller area; sign in as customer and seller; `/api/me` with bearer token; session survives reload; sign out) (3624135, 2026-11-30) |
 | Mock mode after auth changes | passing | Earlier suites rebuilt against Prism: 24/24 flows, 19/19 regressions (3624135, 2026-11-30) |
-| Auth review | passing | Independent security review of 3624135: hostile tokens (alg:none, wrong key, future nbf, no exp/sub/email) all 401; production guards hold; 30 concurrent first calls → one user. Its two UI bugs (stale `/api/me` after a user switch; silent rejected session) are fixed, each with a browser regression test that fails without the fix (uncommitted, 2026-11-30) |
+| Auth review | passing | Independent security review of 3624135: hostile tokens (alg:none, wrong key, future nbf, no exp/sub/email) all 401; production guards hold; 30 concurrent first calls → one user. Its two UI bugs (stale `/api/me` after a user switch; silent rejected session) are fixed, each with a browser regression test that fails without the fix (04f5a04, 2026-11-30) |
 | Clerk mode | unverified | Built with a fake publishable key: store renders, no page errors, Clerk's script requested from the key's domain (blocked in this sandbox). Real Clerk sign-in needs keys (3624135, 2026-11-30) |
 | Independent review | passing | Verifier's own Playwright run: 30/30 against the mock; pages survive the API being down (85805a1, 2026-11-30). Its 3 must-fix bugs are fixed and covered by the regression checks above |
 | Tests | none | No test suite in the repo yet |
@@ -87,7 +87,7 @@ order_items; check constraints on quantities and `amount = subtotal + tax`). Run
 | Check | Result | Evidence |
 |---|---|---|
 | Build | passing | `dotnet build`: Build succeeded, warnings as errors (3624135, 2026-11-30) |
-| Tests | passing | `dotnet test`: 75 passed, 0 failed, against Postgres 17 via Testcontainers (uncommitted, 2026-12-01). Phase 5 mutations caught: no row lock (simultaneous-checkout test), no address-ownership check, charging list price (3 tests). Earlier: auth and catalog mutations |
+| Tests | passing | `dotnet test`: 75 passed, 0 failed, against Postgres 17 via Testcontainers (99978d7, 2026-12-01). Phase 5 mutations caught: no row lock (simultaneous-checkout test), no address-ownership check, charging list price (3 tests). Earlier: auth and catalog mutations |
 | Independent review | passing | Verifier confirmed all Phase 3 claims at cd6c7d0, no must-fix issues; its follow-ups (strict `category`, teardown order, log noise) are in this change |
 | Migrations in sync | passing | `dotnet ef migrations has-pending-model-changes`: "No changes" (3624135, 2026-11-30) |
 | Contract | passing | Prism proxy (`prism proxy openapi.yaml http://localhost:5000 --errors`): no response violations for health, list, filtered list, and get-by-id (3624135, 2026-11-30) |

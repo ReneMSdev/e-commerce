@@ -4,14 +4,13 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Now
 
-**Phase 4: Auth with Clerk** (pre-wired; needs Clerk keys)
-- [ ] Create the Clerk application and session token template (`docs/clerk-setup.md`), set the keys, and sign in for real
+**Phase 4: Auth with Clerk** (real sign-in works locally; follow-ups below)
 - [ ] Remove `NEXT_PUBLIC_DEV_TOKEN` once the mock isn't used for signed-in flows
 - [ ] Clerk-mode test without the network: override JwtBearer with a static OpenID configuration and an RSA key to cover issuer, JWKS and `azp`
 - [ ] Check Clerk's pending-session status (`sts` claim) once real tokens are available; reject pending sessions if present
 - [ ] Clerk mode: add My Orders / Cart links next to `<UserButton/>` (the dev menu has them)
 - [ ] Clerk mode: show an error instead of a spinner on seller/orders pages if Clerk fails to load
-- Done when: real Clerk sign-in works end to end (everything else is in place: only sellers reach seller endpoints, tested over HTTP as 401 signed out / 403 customer / 200 seller)
+- Done when: real Clerk sign-in works end to end (verified locally 2026-12-02; the deployed site is checked in Phase 7. Everything else is in place: only sellers reach seller endpoints, tested over HTTP as 401 signed out / 403 customer / 200 seller)
 
 ## Next
 
@@ -55,6 +54,7 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] User deletion: products block deleting their seller (`ON DELETE RESTRICT`); decide what happens when Clerk deletes a user
 
 ## Done recently
+- [x] Phase 4: Clerk application and session token set up; real sign-in, user creation and seller role verified locally against the .NET API (2026-12-02)
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
 - [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)
 - [x] Phase 0: fixed lint (Next 15.5.29), removed template leftovers, moved app to `frontend/` with `api-spec/` and `backend-dotnet/` placeholders (2026-11-30)

@@ -2,12 +2,12 @@
 
 _Last verified: 2026-12-01 at 53f76c5_
 
-Phases 0–3, 5 and 6 are done and independently reviewed; Phase 4 (auth) is
-pre-wired. The .NET API implements every operation in the spec (catalog,
-account, cart, addresses, orders, seller dashboard), and the frontend works
-end to end against it with development sign-in. Unverified until accounts
-exist: real Clerk sign-in (`docs/clerk-setup.md`) and real Cloudinary uploads
-(`docs/cloudinary-setup.md`). Next up: Phase 7, deploying to Azure
+Phases 0–3, 5 and 6 are done and independently reviewed. Phase 4 (auth):
+real Clerk sign-in works locally against the .NET API (2026-12-02); its
+follow-ups are in `docs/todo.md`. The .NET API implements every operation in
+the spec (catalog, account, cart, addresses, orders, seller dashboard), and
+the frontend works end to end against it. Unverified until an account exists:
+real Cloudinary uploads (`docs/cloudinary-setup.md`). Next up: Phase 7, deploying to Azure
 (`docs/todo.md`).
 
 ## Frontend
@@ -39,7 +39,7 @@ exist: real Clerk sign-in (`docs/clerk-setup.md`) and real Cloudinary uploads
 | Sign-in against the .NET API | passing | 18/18: signed-out guards, sign in as customer and seller, session survives reload, sign out (53f76c5, 2026-12-01) |
 | Phase 2 review | passing | Independent review: 30/30 against the mock; pages survive the API being down (85805a1). Its 3 must-fix bugs fixed in d6db1d9 |
 | Phase 4 review | passing | Its 2 UI bugs (stale `/api/me` after a user switch; silent rejected session) fixed with browser regression tests that fail without the fix (04f5a04, 2026-11-30) |
-| Clerk mode | unverified | Built with a fake publishable key: store renders, no page errors, Clerk's script requested from the key's domain (blocked in this sandbox) (3624135, 2026-11-30). Real sign-in needs keys |
+| Clerk mode | passing (manual) | Real Clerk development instance, frontend `npm run dev` + API container in Clerk mode: signed in through Clerk; API accepted the token and created the `users` row (`external_id` = Clerk user id); after setting `role: seller` in public metadata and signing in again, the Seller Dashboard appeared (5f7385f, 2026-12-02). Checked by hand, no automated test |
 
 **Known issues:**
 - Validation errors show as one generic message; the fields that failed aren't shown.
@@ -120,11 +120,11 @@ aren't paginated (`docs/todo.md`).
 | Phase 4 review | passing | Hostile tokens (alg:none, wrong key, future nbf, no exp/sub/email) all 401; production guards hold; 30 concurrent first sign-ins → one user (3624135). Hardening follow-ups in 04f5a04 |
 | Phase 5 review | passing | 641 orders through the real API matched the frontend's totals display exactly; 10×20 parallel checkouts placed one order each; no cross-user access (99978d7). Its must-fix race (cart change lost during checkout) and most other findings fixed in b18883e; the minor spec gaps it found are in `docs/todo.md` |
 | Phase 6 review | passing | Access control holds (customers 403, forged and wrong-case roles refused, sellers isolated, body can't set the owner); signature matches Cloudinary's documented example; migration applied cleanly to a Phase 5 database (78610f9). Its must-fixes (image URL length broke checkout; any Cloudinary account and `image/fetch` URLs accepted) fixed in 53f76c5, which also rejects non-canonical URLs, ports and whitespace |
-| Container | stale | `docker compose up` served the API from a non-root image (352MB) at cd6c7d0, built from a sandbox-only copy of the Dockerfile. Not rebuilt since; the committed Dockerfile hasn't been built anywhere else |
+| Container | passing | Committed Dockerfile built on macOS (Docker Desktop) with `docker compose up -d --build api`; health ok, 10 products, `/api/me` 401 without a token, `/api/dev/token` 404 in Clerk mode (5f7385f, 2026-12-02). Tests not run on this Mac (it has the .NET 9 SDK only) |
 
 **Known issues:**
 - Real Cloudinary uploads are untested (no account yet); signatures are checked against an independent recomputation, and browser tests use fake uploads. Signed uploads aren't limited by file type, size or rate yet (`docs/todo.md`).
-- Clerk token validation (`Auth:Authority`, JWKS, `azp`) is untested against a real Clerk instance; everything after signature and issuer checks is shared with the dev-token path.
-- The committed Dockerfile has only been built here through a sandbox-only copy that trusts this environment's HTTPS proxy.
+- Clerk token validation (`Auth:Authority`, JWKS, `azp`) works against a real Clerk development instance (checked by hand, 2026-12-02) but has no automated test (`docs/todo.md`).
+- A rejected token is only explained in the API log at Information level for `Microsoft.AspNetCore.Authentication` (hidden by default). Set `Logging__LogLevel__Microsoft.AspNetCore.Authentication=Information` to see why.
 - List endpoints aren't paginated.
 - On a brand-new database, EF Core logs one "Failed executing DbCommand" while it checks for the migrations table; harmless.

@@ -17,7 +17,8 @@ when you switch; only configuration does.
 
 The API needs more than Clerk's default claims (see the `bearerAuth` scheme in
 `api-spec/openapi.yaml`). In the dashboard, **Sessions → Customize session
-token**, set:
+token**, keep the name `__session` (the default session token, which the app
+requests) and set the claims:
 
 ```json
 {
@@ -28,8 +29,9 @@ token**, set:
 }
 ```
 
-Tokens without an email are rejected with 401, so every user needs a primary
-email address.
+Save, then sign out and back in: tokens issued before the change don't have
+the new claims. Tokens without an email are rejected with 401, so every user
+needs a primary email address.
 
 ## 3. Make someone a seller
 

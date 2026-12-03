@@ -211,3 +211,33 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Alternatives:** Allow any URL on `res.cloudinary.com`.
 **Why:** The Phase 6 review found other accounts' images and `image/fetch` URLs (which make Cloudinary proxy any remote image) were accepted, and that an image URL over 2000 characters made checkout fail with 500 when copied into the order. Requiring the canonical form means the URL that's checked is exactly the one stored.
 
+
+## 2026-12-03: Azure resources in centralus
+
+**Decision:** All Azure resources (Postgres, Container Apps, Static Web App, logs) are in centralus; the resource group stays in eastus.
+**Alternatives:** eastus as originally chosen; northcentralus, westus3 or canadacentral.
+**Why:** The free-trial subscription is blocked from creating Postgres servers in eastus, eastus2, westus2 and southcentralus ("Provisioning is restricted in this region"). The API belongs in the same region as its database, and Static Web Apps supports centralus. The resource group's region only holds metadata.
+
+## 2026-12-03: Frontend as a static export on Static Web Apps
+
+**Decision:** The frontend builds with `output: 'export'` and deploys as plain files to Azure Static Web Apps (Free). Product pages move from `/product/[id]` to `/product?id=...`; Clerk uses `@clerk/react` instead of `@clerk/nextjs`; images are unoptimized; trailing slashes on.
+**Alternatives:** Static Web Apps' hybrid Next.js mode (preview, server rendering through managed functions); App Service running `next start`; Vercel.
+**Why:** Every page already renders in the browser, so a server adds cost and moving parts for nothing; static hosting is Static Web Apps' fully supported mode. A static export can't serve dynamic path segments unknown at build time (products added later), so the ID moves to the query string. `@clerk/nextjs`'s provider uses server actions, which a static export can't have; the React SDK provides the same hooks and components in the browser.
+
+## 2026-12-03: API image on GitHub Container Registry, pulled anonymously
+
+**Decision:** The deploy workflow pushes the API image to `ghcr.io/renemsdev/quickcart-api`, and the package is public so the Container App pulls it without credentials.
+**Alternatives:** Azure Container Registry; a private GHCR package with a stored read token.
+**Why:** ACR Basic is about $5/month, the whole budget. The repo is already public, so a public image exposes nothing new, and no long-lived registry token has to be stored in Azure.
+
+## 2026-12-03: Deployed migrations run from the deploy workflow
+
+**Decision:** The workflow builds an EF Core migration bundle and runs it against the Azure database before switching the Container App to the new image. The runner's IP is added to the Postgres firewall for that step and removed afterwards; the connection string is read from the Container App's secret, so it's stored in one place.
+**Alternatives:** `Database:MigrateOnStartup=true` in production; a Container Apps job; letting all IPs through the firewall.
+**Why:** Keeps the existing rule that deployed environments migrate separately (a failed migration stops the deploy before the new code runs), with no standing firewall opening and no second copy of the database password.
+
+## 2026-12-03: GitHub Actions signs in to Azure with OIDC
+
+**Decision:** An Entra app with a federated credential for `repo:ReneMSdev/e-commerce:ref:refs/heads/main`, with Contributor on `quickcart-rg` only (not yet created).
+**Alternatives:** A service principal with a client secret stored in GitHub; the Static Web Apps token alone with manual API deploys.
+**Why:** No Azure password exists to leak or rotate, only the `main` branch of this repo can use it, and it can't touch anything outside the resource group.

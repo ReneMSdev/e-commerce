@@ -18,15 +18,26 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Set up Cloudinary (`docs/cloudinary-setup.md`) and add a product with a real image upload; then remove `NEXT_PUBLIC_FAKE_UPLOADS`
 - [ ] Seller product editing and removal (not in the spec yet; spec first)
 
-**Phase 7: Deploy to Azure**
-- [ ] One resource group; budget alert at $5
-- [ ] API on Azure Container Apps; Azure Database for PostgreSQL (smallest burstable tier)
-- [ ] Frontend on Azure Static Web Apps (fall back to App Service if needed)
-- [ ] Secrets in Container Apps secrets or Key Vault
-- [ ] GitHub Actions: build → test → deploy
-- [ ] API hardening for Azure: forwarded headers, production CORS origins only (drop the localhost default), connection string from Key Vault or managed identity
+**Phase 7: Deploy to Azure** (resources up; not deployed yet; see `docs/azure-deploy.md`)
+- [x] One resource group; budget alert at $5 (2026-12-02)
+- [x] Azure Database for PostgreSQL (B1ms, centralus), Container Apps environment and API app (placeholder image), Static Web App (Free), log workspace (2026-12-03)
+- [x] Frontend as a static export for Static Web Apps; `/product?id=` route; `@clerk/react` (39278bf)
+- [x] Production CORS origins only (localhost moved to Development settings) (39278bf)
+- [x] Deploy workflow written: test → image to GHCR → migrations → Container App → frontend (39278bf; never run)
+- [ ] Create the GitHub deploy identity: Entra app `quickcart-github-deploy`, federated credential for `main`, Contributor on `quickcart-rg` (needs approval)
+- [ ] Set the GitHub repo variables and secret listed in `docs/azure-deploy.md`
+- [ ] Merge `working` into `main` and push (first deploy)
+- [ ] Make the GHCR package `quickcart-api` public, then re-run the workflow if the first run failed to pull the image
+- [ ] Check the live site end to end: catalog, Clerk sign-in, cart, checkout, seller dashboard; the static export and `@clerk/react` haven't been run in a browser yet
+- [ ] API connects as a least-privilege database role instead of the server admin
+- [ ] Forwarded headers in the API (only needed if something starts depending on scheme or client IP)
 - [ ] Host seed images ourselves (they hotlink a third-party GitHub repo)
+- [ ] Upgrade the free trial to pay-as-you-go before it ends (30 days after sign-up), or resources are switched off
+- [ ] Check actual cost in Azure Cost Management a day after the first deploy
 - Done when: the live site works end to end and a push to main deploys
+
+**Local environment**
+- [ ] Install the .NET 10 SDK on this Mac (only 9 and 11 are installed; tests currently run with `DOTNET_ROLL_FORWARD=Major`), or add a `global.json` once 10 is installed
 
 ## Later
 

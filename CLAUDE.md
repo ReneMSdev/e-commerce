@@ -11,6 +11,7 @@ pre-wired; Azure hosting planned) through a shared OpenAPI contract, with a Java
 - `api-spec/`: OpenAPI contract (`openapi.yaml`) shared by all backends, with lint and mock-server tooling
 - `backend-dotnet/`: ASP.NET Core Web API (own `CLAUDE.md` with commands)
 - `docker-compose.yml`: local Postgres and the API container
+- `.github/workflows/deploy.yml`: deploys to Azure on push to `main` (resources and setup: `docs/azure-deploy.md`)
 - `docs/`: project state files (see below)
 
 ## Commands

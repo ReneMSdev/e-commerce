@@ -1,5 +1,5 @@
 'use client'
-import { SignInButton, UserButton } from "@clerk/nextjs";
+import { SignInButton, UserButton } from "@clerk/react";
 import Image from "next/image";
 import { assets } from "@/assets/assets";
 import { useAuthContext } from "@/context/AuthContext";

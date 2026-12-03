@@ -1,5 +1,5 @@
 'use client'
-import { ClerkProvider, useAuth, useClerk } from "@clerk/nextjs";
+import { ClerkProvider, useAuth, useClerk } from "@clerk/react";
 import { createContext, useContext, useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import { api, setTokenProvider } from "@/lib/api";

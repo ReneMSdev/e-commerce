@@ -1,20 +1,22 @@
 "use client"
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { assets } from "@/assets/assets";
 import ProductCard from "@/components/ProductCard";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Image from "next/image";
-import { useParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import Loading from "@/components/Loading";
 import { useAppContext } from "@/context/AppContext";
 import { api } from "@/lib/api";
 import { formatMoney } from "@/lib/format";
 import React from "react";
 
-const Product = () => {
+// The product ID is in the query string (/product?id=...) rather than the path,
+// so the site can be a static export that still shows products added after the build.
+const ProductView = () => {
 
-    const { id } = useParams();
+    const id = useSearchParams().get("id");
 
     const { currency, products, router, addToCart } = useAppContext()
 
@@ -29,6 +31,10 @@ const Product = () => {
         setProductData(null);
         setLoadError(null);
         setMainImage(null);
+        if (!id) {
+            setLoadError("This product doesn't exist.");
+            return;
+        }
         api.getProduct(id)
             .then((product) => { if (!cancelled) setProductData(product); })
             .catch((error) => {
@@ -168,5 +174,12 @@ const Product = () => {
     </>
     ) : <Loading />
 };
+
+// useSearchParams needs a Suspense boundary in a statically exported page.
+const Product = () => (
+    <Suspense fallback={<Loading />}>
+        <ProductView />
+    </Suspense>
+);
 
 export default Product;

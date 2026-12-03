@@ -17,7 +17,7 @@ public static class TestUsers
     }
 
     public static async Task<JsonElement> Json(this HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement.Parse(await response.Content.ReadAsStringAsync());
 
     public static Task<HttpResponseMessage> SetCartItem(this HttpClient client, string productId, int quantity) =>
         client.PutAsJsonAsync($"/api/cart/items/{productId}", new { quantity });

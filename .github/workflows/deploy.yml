@@ -1,0 +1,139 @@
+# Build, test and deploy QuickCart to Azure on every push to main.
+#   API:      test -> image to GitHub Container Registry -> database migrations -> Container App
+#   Frontend: lint -> static export -> Azure Static Web Apps
+# Azure sign-in uses OIDC (no stored Azure password). Setup: docs/azure-deploy.md.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  RESOURCE_GROUP: quickcart-rg
+  CONTAINER_APP: quickcart-api
+  POSTGRES_SERVER: ${{ vars.POSTGRES_SERVER }}
+  API_IMAGE: ghcr.io/renemsdev/quickcart-api
+
+jobs:
+  api-test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend-dotnet
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      # Integration tests start their own Postgres with Testcontainers (Docker is on the runner).
+      - run: dotnet test
+      - name: No model changes missing a migration
+        run: |
+          dotnet tool restore
+          dotnet ef migrations has-pending-model-changes --project src/QuickCart.Api
+
+  api-deploy:
+    needs: api-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build and push the API image
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: backend-dotnet
+          push: true
+          tags: ${{ env.API_IMAGE }}:${{ github.sha }}
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Build the migration bundle
+        working-directory: backend-dotnet
+        run: |
+          dotnet tool restore
+          dotnet ef migrations bundle --project src/QuickCart.Api --self-contained -r linux-x64 -o "$RUNNER_TEMP/efbundle"
+
+      - uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # The database only accepts Azure services, so the runner's address is
+      # allowed for the migration step alone and removed afterwards.
+      - name: Apply database migrations
+        run: |
+          RULE="gha-${{ github.run_id }}-${{ github.run_attempt }}"
+          IP=$(curl -fsS https://api.ipify.org)
+          az postgres flexible-server firewall-rule create -g "$RESOURCE_GROUP" --server-name "$POSTGRES_SERVER" \
+            --name "$RULE" --start-ip-address "$IP" --end-ip-address "$IP" -o none
+          trap 'az postgres flexible-server firewall-rule delete -g "$RESOURCE_GROUP" --server-name "$POSTGRES_SERVER" --name "$RULE" --yes -o none' EXIT
+          CONN=$(az containerapp secret show -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" --secret-name db-connection --query value -o tsv)
+          echo "::add-mask::$CONN"
+          "$RUNNER_TEMP/efbundle" --connection "$CONN"
+
+      - name: Deploy the new image
+        run: |
+          az containerapp update -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" \
+            --image "$API_IMAGE:${{ github.sha }}" -o none
+          FQDN=$(az containerapp show -g "$RESOURCE_GROUP" -n "$CONTAINER_APP" --query properties.configuration.ingress.fqdn -o tsv)
+          # Smoke test: the catalog answers (the first request may wake the app from zero).
+          curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "https://$FQDN/api/products" -o /dev/null
+          echo "API live at https://$FQDN"
+
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    env:
+      NEXT_PUBLIC_API_URL: ${{ vars.API_URL }}
+      NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ${{ vars.CLERK_PUBLISHABLE_KEY }}
+      NEXT_PUBLIC_CURRENCY: "$"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: frontend-out
+          path: frontend/out
+          retention-days: 7
+
+  frontend-deploy:
+    # Deploy the site only once the API it calls has deployed.
+    needs: [frontend, api-deploy]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: frontend-out
+          path: out
+      - uses: Azure/static-web-apps-deploy@v1
+        with:
+          azure_static_web_apps_api_token: ${{ secrets.AZURE_STATIC_WEB_APPS_API_TOKEN }}
+          action: upload
+          app_location: out
+          skip_app_build: true
+          skip_api_build: true

@@ -15,7 +15,7 @@ public class ProductsEndpointTests(ApiFactory factory)
     private readonly HttpClient _client = factory.CreateClient();
 
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement.Parse(await response.Content.ReadAsStringAsync());
 
     [Fact]
     public async Task Health_returns_ok()

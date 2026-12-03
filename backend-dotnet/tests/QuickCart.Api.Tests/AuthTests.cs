@@ -19,7 +19,7 @@ public class AuthTests(ApiFactory factory)
     private static string NewSubject() => $"user_{Guid.NewGuid():N}";
 
     private static async Task<JsonElement> ReadJson(HttpResponseMessage response) =>
-        JsonDocument.Parse(await response.Content.ReadAsStringAsync()).RootElement;
+        JsonElement.Parse(await response.Content.ReadAsStringAsync());
 
     private static async Task AssertUnauthorizedProblem(HttpResponseMessage response)
     {
@@ -185,9 +185,9 @@ public class DevSignInTests(DevelopmentApiFactory factory) : IClassFixture<Devel
         var client = _factory.CreateClient();
         var issued = await client.PostAsJsonAsync("/api/dev/token", new { role });
         Assert.Equal(HttpStatusCode.OK, issued.StatusCode);
-        var token = JsonDocument.Parse(await issued.Content.ReadAsStringAsync()).RootElement.GetProperty("token").GetString()!;
+        var token = JsonElement.Parse(await issued.Content.ReadAsStringAsync()).GetProperty("token").GetString()!;
 
-        var me = JsonDocument.Parse(await _factory.CreateClient(token).GetStringAsync("/api/me")).RootElement;
+        var me = JsonElement.Parse(await _factory.CreateClient(token).GetStringAsync("/api/me"));
 
         Assert.Equal(isSeller, me.GetProperty("isSeller").GetBoolean());
     }

@@ -9,7 +9,7 @@ The resource group itself is in eastus (it only holds metadata).
 |---|---|---|
 | Database | `quickcart-db-e41fb4` (PostgreSQL 17 Flexible Server, Burstable B1ms, 32 GB) | No HA, no geo-backup, autogrow off. TLS required. Firewall allows Azure services only. Database `quickcart`. Admin `quickcartadmin`; password in the macOS Keychain under `quickcart-azure-pg:quickcart-db-e41fb4` and in the Container App secret `db-connection` |
 | API | Container App `quickcart-api` in environment `quickcart-env` | https://quickcart-api.proudmoss-be5d1344.centralus.azurecontainerapps.io. Scales 0–1, 0.25 CPU / 0.5 GB, port 8080. Image from `ghcr.io/renemsdev/quickcart-api` |
-| Frontend | Static Web App `quickcart-web` (Free) | https://purple-tree-09495f310.8.azurestaticapps.net. Static export of `frontend/` |
+| Frontend | Static Web App `quickcart-web` (Free) | **https://techmart.renemsdev.com** (custom domain; Azure-managed HTTPS certificate), also https://purple-tree-09495f310.8.azurestaticapps.net. Static export of `frontend/` |
 | Logs | Log Analytics workspace `quickcart-logs` | 30-day retention |
 | Budget | `quickcart-monthly-5usd` on the subscription | Emails at 80% and 100% actual, 100% forecast |
 
@@ -20,7 +20,20 @@ The resource group itself is in eastus (it only holds metadata).
 | `ASPNETCORE_ENVIRONMENT` | `Production` |
 | `ConnectionStrings__Default` | secret `db-connection` (`SSL Mode=Require`) |
 | `Auth__Authority` | `https://welcomed-heron-165.clerk.accounts.dev` (Clerk development instance) |
-| `Auth__AuthorizedParties__0`, `Cors__AllowedOrigins__0` | the Static Web App URL |
+| `Auth__AuthorizedParties__0`, `Cors__AllowedOrigins__0` | `https://purple-tree-09495f310.8.azurestaticapps.net` |
+| `Auth__AuthorizedParties__1`, `Cors__AllowedOrigins__1` | `https://techmart.renemsdev.com` |
+
+These variables live only in the Container App (the deploy workflow changes only the image).
+To change them: `az containerapp update -g quickcart-rg -n quickcart-api --set-env-vars NAME=value`.
+
+## Custom domain
+
+`techmart.renemsdev.com`: a CNAME at Porkbun (DNS for `renemsdev.com`) pointing to
+`purple-tree-09495f310.8.azurestaticapps.net`, added to the Static Web App with
+`az staticwebapp hostname set ... --validation-method cname-delegation` (status Ready
+2026-12-03). The domain has a catch-all `*` CNAME to Porkbun's parking page; the
+specific `techmart` record overrides it. Any new site origin must also be added to the
+API's `Cors__AllowedOrigins__N` and `Auth__AuthorizedParties__N`.
 
 Cloudinary isn't configured on the deployed API yet (see `docs/cloudinary-setup.md`).
 

@@ -8,7 +8,7 @@ follow-ups are in `docs/todo.md`. The .NET API implements every operation in
 the spec (catalog, account, cart, addresses, orders, seller dashboard), and
 the frontend works end to end against it. Unverified until an account exists:
 real Cloudinary uploads (`docs/cloudinary-setup.md`; deferred). Phase 7
-(Azure): the site is live at https://purple-tree-09495f310.8.azurestaticapps.net
+(Azure): the site is live at https://techmart.renemsdev.com
 and every push to `main` deploys; checkout on the live site is still untested
 (see Deployment below). The store's name in the UI is TechMart.
 
@@ -142,7 +142,8 @@ aren't paginated (`docs/todo.md`).
 `docs/azure-deploy.md`. Everything is in **centralus** (the free trial blocks
 Postgres in eastus and three other US regions).
 
-- **Site:** https://purple-tree-09495f310.8.azurestaticapps.net (Static Web
+- **Site:** https://techmart.renemsdev.com (custom domain, Azure-managed
+  HTTPS), also https://purple-tree-09495f310.8.azurestaticapps.net (Static Web
   App `quickcart-web`, Free; static export of `frontend/`).
 - **API:** https://quickcart-api.proudmoss-be5d1344.centralus.azurecontainerapps.io
   (Container App `quickcart-api`, scale 0–1, so the first request after a
@@ -163,6 +164,7 @@ Postgres in eastus and three other US regions).
 | Deploy workflow | passing | Run 47058269293 (362671c): all four jobs succeeded, migrations applied, smoke request ok. Run 47061986659 (d7a107e) succeeded too. The first run (47056800226) failed building the migration bundle; fixed in 362671c |
 | Live API | passing | `/api/health` ok; `/api/products` returns the 10 seeded products; `/api/me` 401 without a token; `/api/dev/token` 404; CORS allows only the site's origin (362671c, 2026-12-03) |
 | Live site | passing (manual) | Pages 200, unknown path 404, security headers set; products and product page load from the API; Clerk sign-in, seller role and cart work in Chrome (362671c, 2026-12-03). Title "TechMart", new footer and newsletter text served after d7a107e |
+| Custom domain | passing | `techmart.renemsdev.com` status Ready; HTTPS 200 with a valid certificate; API CORS allows it (and still the old origin, not others); in Chrome products load and the Clerk sign-in window opens ("Sign in to TechMart"), no console errors (2026-12-03). Signing in on the new domain not yet tried |
 | Live checkout | **unverified** | Address, place order, My Orders and seller Orders not yet tried on the live site |
 | Live image upload | **unverified** (expected to fail) | Cloudinary isn't configured on the deployed API (deferred) |
 | Cost | **unverified** | Not yet checked in Cost Management |

@@ -36,9 +36,6 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Check actual cost in Azure Cost Management a day after the first deploy
 - Done when: the live site works end to end and a push to main deploys
 
-**Local environment**
-- [ ] Install the .NET 10 SDK on this Mac (only 9 and 11 are installed; tests currently run with `DOTNET_ROLL_FORWARD=Major`), or add a `global.json` once 10 is installed
-
 ## Later
 
 - [ ] Phase 8: Java (Spring Boot) backend implementing the same spec and schema; frontend works unchanged against it
@@ -65,6 +62,7 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] User deletion: products block deleting their seller (`ON DELETE RESTRICT`); decide what happens when Clerk deletes a user
 
 ## Done recently
+- [x] .NET 10 SDK 10.0.404 installed on this Mac; `backend-dotnet/global.json` pins it for local builds and CI; tests pass on .NET 10 (2026-12-03)
 - [x] Phase 4: Clerk application and session token set up; real sign-in, user creation and seller role verified locally against the .NET API (2026-12-02)
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)
 - [x] Add root `CLAUDE.md`, `.claude/settings.json` allow rules, `.claude/push-branches` (2026-11-30)

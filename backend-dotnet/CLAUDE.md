@@ -1,6 +1,8 @@
 # .NET backend
 
 ASP.NET Core Web API on .NET 10 (LTS), EF Core 10 with Npgsql, PostgreSQL 17.
+`global.json` pins SDK 10.0.404 (newer 10.0.4xx patches allowed); CI reads the same
+file, and the Docker images use the `10.0` tags. Don't build or test with a newer SDK.
 Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Core
 (`AppDbContext`). Warnings are errors (`Directory.Build.props`).
 

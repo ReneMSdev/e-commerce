@@ -50,7 +50,6 @@ nothing has been deployed yet (see Deployment below).
 **Known issues:**
 - Validation errors show as one generic message; the fields that failed aren't shown.
 - Order pages have no empty-state message.
-- Page title still reads "QuickCart - GreatStack" (from the original template).
 - `next lint` is deprecated (removed in Next 16); migrating to the ESLint CLI is in `docs/todo.md`.
 
 ## API spec

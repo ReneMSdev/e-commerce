@@ -7,7 +7,7 @@ import { Toaster } from "react-hot-toast";
 const outfit = Outfit({ subsets: ['latin'], weight: ["300", "400", "500"] })
 
 export const metadata = {
-  title: "QuickCart - GreatStack",
+  title: "TechMart",
   description: "E-Commerce with Next.js ",
 };
 

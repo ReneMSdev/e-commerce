@@ -42,7 +42,6 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] Optional UI toggle to switch between the .NET and Java APIs
 - [ ] Note the end date of Azure's 12-month free Postgres offer; then keep paying, move to Supabase/Neon, or mock the DB
 - [ ] Migrate `npm run lint` from deprecated `next lint` to the ESLint CLI (needed before Next 16)
-- [ ] Change page title from "QuickCart - GreatStack" template text
 
 - [ ] `GET /api/orders/{id}` for an order-detail view (spec first)
 - [ ] Promo codes: the checkout UI has a promo box with no API support; out of scope for now
@@ -62,6 +61,7 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] User deletion: products block deleting their seller (`ON DELETE RESTRICT`); decide what happens when Clerk deletes a user
 
 ## Done recently
+- [x] Page title is "TechMart" (the UI's store name) instead of "QuickCart - GreatStack" (2026-12-03)
 - [x] .NET 10 SDK 10.0.404 installed on this Mac; `backend-dotnet/global.json` pins it for local builds and CI; tests pass on .NET 10 (2026-12-03)
 - [x] Phase 4: Clerk application and session token set up; real sign-in, user creation and seller role verified locally against the .NET API (2026-12-02)
 - [x] Stop tracking `.env`; add `.env.example`; ignore `.env*` in `.gitignore` (2026-11-30)

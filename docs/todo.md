@@ -24,8 +24,8 @@ Each phase is done only when its "done when" check has been run and verified.
 - [x] Frontend as a static export for Static Web Apps; `/product?id=` route; `@clerk/react` (39278bf)
 - [x] Production CORS origins only (localhost moved to Development settings) (39278bf)
 - [x] Deploy workflow written: test → image to GHCR → migrations → Container App → frontend (39278bf; never run)
-- [ ] Create the GitHub deploy identity: Entra app `quickcart-github-deploy`, federated credential for `main`, Contributor on `quickcart-rg` (needs approval)
-- [ ] Set the GitHub repo variables and secret listed in `docs/azure-deploy.md`
+- [x] GitHub deploy identity: Entra app `quickcart-github-deploy`, federated credential for `main`, Contributor on `quickcart-rg` only (2026-12-03)
+- [x] GitHub repo variables (6) and secret `AZURE_STATIC_WEB_APPS_API_TOKEN` set (2026-12-03)
 - [ ] Merge `working` into `main` and push (first deploy)
 - [ ] Make the GHCR package `quickcart-api` public, then re-run the workflow if the first run failed to pull the image
 - [ ] Check the live site end to end: catalog, Clerk sign-in, cart, checkout, seller dashboard; the static export and `@clerk/react` haven't been run in a browser yet

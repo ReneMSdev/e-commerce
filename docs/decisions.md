@@ -247,3 +247,5 @@ entries: if a decision is reversed, add a new entry that references the old one.
 **Decision:** `backend-dotnet/global.json` pins SDK 10.0.404 with `rollForward: latestPatch`; CI's `setup-dotnet` reads the same file. Docker keeps the `sdk:10.0` and `aspnet:10.0` tags. The project stays on .NET 10 rather than moving to 11.
 **Alternatives:** No pin (whatever SDK is newest on the machine); move everything to .NET 11.
 **Why:** Without a pin this Mac built with the .NET 11 SDK, whose new analyzer rule (CA2026) broke the warnings-as-errors build, and tests could only run rolled forward onto the .NET 11 runtime, so local results didn't match what ships. Pinning makes local, CI and the image the same major version and analyzer set. .NET 10 is LTS (supported to 2028-11-14) and matches the earlier runtime decision; .NET 11 would need package upgrades and new analyzer fixes for little gain.
+
+_2026-12-03 note on "GitHub Actions signs in to Azure with OIDC": the Entra app now exists (created after the entry was written)._

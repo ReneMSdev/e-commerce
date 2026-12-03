@@ -22,7 +22,7 @@ Implements `api-spec/openapi.yaml`. Layering: controllers → services → EF Co
 
 - `Controllers/`: HTTP only (routing, status codes, validation messages); one per spec tag
 - `Services/`: business logic, behind interfaces registered in `Program.cs`
-- `Data/`: `AppDbContext`, `SeedData` (starter catalog, applied by the InitialCreate migration), `Migrations/` (generated)
+- `Data/`: `AppDbContext`, `SeedData` (starter catalog, applied by the InitialCreate migration), `Migrations/` (generated); `DesignTimeDbContextFactory` builds the context for `dotnet ef` and migration bundles without running `Program.cs` (keep its options in step with `Program.cs`)
 - `Domain/`: entities and enums; `Contracts/`: request/response records matching spec schemas
 - `Auth/`: bearer-token setup (`AuthSetup`), settings, claim names, the `Seller` policy, and `DevTokenIssuer`
 

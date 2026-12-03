@@ -14,8 +14,7 @@ Each phase is done only when its "done when" check has been run and verified.
 
 ## Next
 
-**Phase 6: Seller features** (done except real Cloudinary)
-- [ ] Set up Cloudinary (`docs/cloudinary-setup.md`) and add a product with a real image upload; then remove `NEXT_PUBLIC_FAKE_UPLOADS`
+**Phase 6: Seller features** (done; real Cloudinary uploads deferred to Later)
 - [ ] Seller product editing and removal (not in the spec yet; spec first)
 
 **Phase 7: Deploy to Azure** (resources up; not deployed yet; see `docs/azure-deploy.md`)
@@ -32,12 +31,14 @@ Each phase is done only when its "done when" check has been run and verified.
 - [ ] API connects as a least-privilege database role instead of the server admin
 - [ ] Forwarded headers in the API (only needed if something starts depending on scheme or client IP)
 - [ ] Host seed images ourselves (they hotlink a third-party GitHub repo)
-- [ ] Upgrade the free trial to pay-as-you-go before it ends (30 days after sign-up), or resources are switched off
+- [ ] Upgrade the free trial to pay-as-you-go (decided 2026-12-03; user does it in the portal: Subscriptions → Azure subscription 1 → Upgrade). Deadline: 30 days after sign-up or when the $200 credit runs out, at the latest around 2027-01-01 (signed in by 2026-12-02; check the exact date in the portal). Without it the subscription is disabled and the site goes offline
+  - [ ] After the upgrade: confirm the subscription is no longer `FreeTrial` and the spending limit is off; check `quickcart-rg` and the live site still run; record it in `docs/decisions.md`. From then on the $5 budget emails are the only cost warning (they don't stop spending)
 - [ ] Check actual cost in Azure Cost Management a day after the first deploy
 - Done when: the live site works end to end and a push to main deploys
 
 ## Later
 
+- [ ] Set up Cloudinary (`docs/cloudinary-setup.md`) locally and on the deployed API, and add a product with a real image upload; then remove `NEXT_PUBLIC_FAKE_UPLOADS` (deferred 2026-12-03). Until then, adding a product with an image should fail on the live site: the deployed API has no Cloudinary settings, so its upload signature answers 503 (from the code; not tried live)
 - [ ] Phase 8: Java (Spring Boot) backend implementing the same spec and schema; frontend works unchanged against it
 - [ ] Optional UI toggle to switch between the .NET and Java APIs
 - [ ] Note the end date of Azure's 12-month free Postgres offer; then keep paying, move to Supabase/Neon, or mock the DB

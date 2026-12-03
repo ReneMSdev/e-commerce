@@ -1,15 +1,16 @@
 # Status
 
-_Last verified: 2026-12-03 at 39278bf_
+_Last verified: 2026-12-03 at d7a107e_
 
 Phases 0–3, 5 and 6 are done and independently reviewed. Phase 4 (auth):
 real Clerk sign-in works locally against the .NET API (2026-12-02); its
 follow-ups are in `docs/todo.md`. The .NET API implements every operation in
 the spec (catalog, account, cart, addresses, orders, seller dashboard), and
 the frontend works end to end against it. Unverified until an account exists:
-real Cloudinary uploads (`docs/cloudinary-setup.md`). Phase 7 (Azure) is in
-progress: the Azure resources exist and the deploy workflow is committed, but
-nothing has been deployed yet (see Deployment below).
+real Cloudinary uploads (`docs/cloudinary-setup.md`; deferred). Phase 7
+(Azure): the site is live at https://purple-tree-09495f310.8.azurestaticapps.net
+and every push to `main` deploys; checkout on the live site is still untested
+(see Deployment below). The store's name in the UI is TechMart.
 
 ## Frontend
 
@@ -45,7 +46,7 @@ nothing has been deployed yet (see Deployment below).
 | Phase 2 review | passing | Independent review: 30/30 against the mock; pages survive the API being down (85805a1). Its 3 must-fix bugs fixed in d6db1d9 |
 | Phase 4 review | passing | Its 2 UI bugs (stale `/api/me` after a user switch; silent rejected session) fixed with browser regression tests that fail without the fix (04f5a04, 2026-11-30) |
 | Clerk mode | passing (manual) | Real Clerk development instance, frontend `npm run dev` + API container in Clerk mode: signed in through Clerk; API accepted the token and created the `users` row (`external_id` = Clerk user id); after setting `role: seller` in public metadata and signing in again, the Seller Dashboard appeared (5f7385f, 2026-12-02). Checked by hand, no automated test |
-| Static export with Clerk | **unverified** | The move to `@clerk/react`, the `/product?id=` route and the static export (39278bf) build and lint, but haven't been run in a browser. The earlier browser and Clerk results above predate them |
+| Static export with Clerk | passing (manual) | On the live site: Clerk sign-in through `@clerk/react` with the real account, Seller Dashboard shown for the seller role, `/product/?id=` page, cart; no console errors (362671c, 2026-12-03). Checked by hand |
 
 **Known issues:**
 - Validation errors show as one generic message; the fields that failed aren't shown.
@@ -137,25 +138,31 @@ aren't paginated (`docs/todo.md`).
 
 ## Deployment (Azure)
 
-**State:** resources created 2026-12-03 in `quickcart-rg`; details and settings
-in `docs/azure-deploy.md`. Everything is in **centralus** (the free trial blocks
+**State:** live since 2026-12-03 in `quickcart-rg`; details and settings in
+`docs/azure-deploy.md`. Everything is in **centralus** (the free trial blocks
 Postgres in eastus and three other US regions).
 
-- **Database:** `quickcart-db-e41fb4`, PostgreSQL 17, B1ms, 32 GB, no HA or
-  geo-backup, TLS required, firewall allows Azure services only. Database
-  `quickcart` exists, with no tables yet (migrations run on the first deploy).
-- **API:** Container App `quickcart-api` (scale 0–1, port 8080) with production
-  settings (Clerk issuer and `azp`, CORS for the site, connection string as a
-  secret). Still running Microsoft's placeholder image.
-- **Frontend:** Static Web App `quickcart-web` (Free), empty so far.
-- **Budget:** $5/month with email alerts (created 2026-12-02).
-- **Deploys:** `.github/workflows/deploy.yml` (39278bf), never run. It needs
-  the GitHub deploy identity, the repo variables and secret, `main` updated
-  and pushed, and the GHCR package made public (`docs/todo.md`).
+- **Site:** https://purple-tree-09495f310.8.azurestaticapps.net (Static Web
+  App `quickcart-web`, Free; static export of `frontend/`).
+- **API:** https://quickcart-api.proudmoss-be5d1344.centralus.azurecontainerapps.io
+  (Container App `quickcart-api`, scale 0–1, so the first request after a
+  quiet period takes a few seconds).
+- **Database:** `quickcart-db-e41fb4`, PostgreSQL 17, B1ms, 32 GB, TLS
+  required, firewall allows Azure services only; migrated by the workflow.
+- **Deploys:** `.github/workflows/deploy.yml` on every push to `main`: API
+  tests and migration check → image to GHCR (public package) → EF migration
+  bundle against Azure Postgres (runner IP allowed for that step only) → new
+  Container App image and a smoke request → frontend upload. GitHub signs in
+  to Azure with OIDC (`quickcart-github-deploy`, Contributor on the resource
+  group only).
+- **Subscription:** still a free trial; upgrading to pay-as-you-go before it
+  ends is in `docs/todo.md`. Budget $5/month with email alerts.
 
 | Check | Result | Evidence |
 |---|---|---|
-| Resources exist with the intended settings | passing | `az postgres flexible-server show`: Ready, HA/geo-backup/autogrow disabled, 32 GB, TLS on; `az containerapp show`: port 8080, scale 0–1, five env vars set; `az staticwebapp show`: Free (2026-12-03) |
-| Workflow | **unverified** | YAML parses; it has never run on GitHub |
-| Live site | **unverified** | Nothing deployed yet |
-
+| Deploy workflow | passing | Run 47058269293 (362671c): all four jobs succeeded, migrations applied, smoke request ok. Run 47061986659 (d7a107e) succeeded too. The first run (47056800226) failed building the migration bundle; fixed in 362671c |
+| Live API | passing | `/api/health` ok; `/api/products` returns the 10 seeded products; `/api/me` 401 without a token; `/api/dev/token` 404; CORS allows only the site's origin (362671c, 2026-12-03) |
+| Live site | passing (manual) | Pages 200, unknown path 404, security headers set; products and product page load from the API; Clerk sign-in, seller role and cart work in Chrome (362671c, 2026-12-03). Title "TechMart", new footer and newsletter text served after d7a107e |
+| Live checkout | **unverified** | Address, place order, My Orders and seller Orders not yet tried on the live site |
+| Live image upload | **unverified** (expected to fail) | Cloudinary isn't configured on the deployed API (deferred) |
+| Cost | **unverified** | Not yet checked in Cost Management |
